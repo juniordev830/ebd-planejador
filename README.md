@@ -1,5 +1,7 @@
 # EBD Planejador
 
+**Navegação** · [Requisitos](#requisitos) · [Uso rápido](#uso-rápido) · [Diagnóstico de uma série de aulas](#diagnóstico-de-uma-série-de-aulas) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
+
 Ferramenta local e sem dependências externas para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
 
 ## Requisitos
@@ -120,3 +122,9 @@ O relatório `--series --insights` agora inclui `minutos_por_semana` (semanas IS
 ## Documentação de desenvolvimento
 
 O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estado atual, os testes e os próximos incrementos deste projeto.
+
+## Código e roteiro de estudo
+
+Como separar observações sobre a aula do conteúdo bíblico da fonte ao gerar o material do aluno? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
+
+Mantido por [João Junior](https://github.com/juniordev830).
