@@ -232,7 +232,7 @@ $tests = [
         $csv = Planner::csv($plan);
         truth(str_contains($csv, "'=HYPERLINK"), 'Fórmula no título não neutralizada');
         truth(str_contains($csv, "'+1,2"), 'Fórmula na referência não neutralizada');
-        $rows = array_map('str_getcsv', array_filter(explode("\n", trim($csv))));
+        $rows = array_map(static fn (string $line): array => str_getcsv($line, ',', '"', ''), array_filter(explode("\n", trim($csv))));
         same(2, count($rows));
         same(7, count($rows[1]));
     },

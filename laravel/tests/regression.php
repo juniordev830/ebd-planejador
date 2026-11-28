@@ -1,0 +1,51 @@
+<?php
+declare(strict_types=1);
+use Illuminate\Contracts\Http\Kernel;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+
+putenv('CACHE_STORE=array');
+require __DIR__.'/../vendor/autoload.php';
+$app = require __DIR__.'/../bootstrap/app.php';
+$kernel = $app->make(Kernel::class);
+$kernel->bootstrap();
+set_exception_handler(function (Throwable $error): void { fwrite(STDERR, (string) $error); exit(1); });
+$checks = 0;
+function http(string $method, string $uri, int $status, ?string $body = null, ?callable $verify = null, array $server = []) {
+    global $kernel, $checks;
+    $request = Request::create($uri, $method, [], [], [], $server + ['HTTP_ACCEPT'=>'application/json', 'CONTENT_TYPE'=>'application/json'], $body);
+    $response = $kernel->handle($request);
+    $kernel->terminate($request, $response);
+    if ($response->getStatusCode() !== $status || ($verify && !$verify($response))) {
+        throw new RuntimeException("$method $uri: expected $status, got ".$response->getStatusCode().' '.$response->getContent());
+    }
+    $checks++;
+    return $response;
+}
+function payload($response): array { return json_decode($response->getContent(), true, 64, JSON_THROW_ON_ERROR); }
+
+use Ebd\Planner;
+use Ebd\SeriesInsights;
+$lesson = json_decode(file_get_contents(__DIR__.'/../../examples/aula-completa.json'), true, 64, JSON_THROW_ON_ERROR);
+$body = json_encode($lesson, JSON_THROW_ON_ERROR);
+http('POST','/api/aulas/planejar',200,$body,fn ($r) => payload($r) === Planner::build($lesson));
+foreach (['markdown','csv','aluno'] as $format) {
+    $expected = match ($format) { 'csv'=>Planner::csv(Planner::build($lesson)), 'aluno'=>Planner::studentHandout(Planner::build($lesson)), default=>Planner::markdown(Planner::build($lesson)) };
+    http('POST','/api/aulas/planejar?formato='.$format,200,$body,fn ($r) => $r->getContent() === $expected && $r->headers->get('X-Content-Type-Options') === 'nosniff');
+}
+http('POST','/api/aulas/planejar?formato[]=csv',422,$body);
+http('POST','/api/aulas/planejar?formato=html',422,$body);
+http('POST','/api/aulas/planejar',415,$body,null,['CONTENT_TYPE'=>'text/plain']);
+http('POST','/api/aulas/planejar',422,'[]');
+http('POST','/api/series/resumo',200,json_encode(['aulas'=>[$lesson]], JSON_THROW_ON_ERROR),fn ($r) => payload($r) === SeriesInsights::summarize([$lesson]));
+http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$lesson,$lesson]], JSON_THROW_ON_ERROR));
+http('POST','/api/series/resumo',422,'{"aulas":[]}');
+http('POST','/api/series/resumo',413,str_repeat(' ',262145));
+$probe = '/api/aulas/planejar'; $probeStatus = 405;
+// GET method rejection does not run route middleware. Probe the POST route below.
+Cache::store('array')->flush();
+for ($i = 0; $i < 60; $i++) http('POST','/api/aulas/planejar',200,$body);
+http('POST','/api/aulas/planejar',429,$body,fn ($r) => $r->headers->has('Retry-After'));
+http('GET','/up',200);
+http('PUT','/storage/probe',404);
+echo "API regression checks passed: $checks\n";
