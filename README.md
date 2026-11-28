@@ -128,3 +128,7 @@ O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estad
 Como separar observações sobre a aula do conteúdo bíblico da fonte ao gerar o material do aluno? O [guia de engenharia reversa](docs/ENGENHARIA_REVERSA.md) reúne o mapa dos módulos e uma pergunta técnica baseada no projeto.
 
 Mantido por [João Junior](https://github.com/juniordev830).
+
+## Integração Laravel 13
+
+Planejamento, materiais para alunos e resumo de séries de aulas. [Instalação, endpoints, autenticação e testes](laravel/README.md). A disponibilidade na branch principal depende da aprovação do PR desta integração.

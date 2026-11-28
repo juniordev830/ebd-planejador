@@ -30,3 +30,7 @@ Aplicação funcional em **PHP 8.3+**, sem Composer, banco de dados ou framework
 ## Próximos passos possíveis
 
 Separar o parser de referências por idiomas; considerar um índice de livros e disponibilidade de traduções; implementar integração web se houver necessidade real. Qualquer publicação de texto bíblico deve respeitar a licença da edição utilizada.
+
+## API Laravel complementar
+
+Planejamento, materiais para alunos e resumo de séries de aulas. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Novas alterações estão em branch própria e dependem de aprovação antes de merge.

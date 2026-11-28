@@ -1,27 +1,46 @@
-# EBD Planejador — API Laravel 13
+# ebd-planejador — API Laravel 13
 
-Geração de cronogramas JSON pela classe Planner existente. Sem persistência nem reprodução de revistas.
+Planejamento, materiais para alunos e resumo de séries de aulas.
 
-Aplicação complementar e independente: os comandos PHP da raiz permanecem inalterados. Reaproveita as classes do domínio sem duplicar regras. Requer PHP 8.3+ e Composer 2.
+## Instalar e executar
 
-## Instalação local
+Requer PHP 8.3 ou 8.4, extensões do Laravel e Composer 2. A dependência é `laravel/framework:^13.0`; o `composer.lock` registra a resolução revisada. A aplicação PHP original continua independente.
 
 ```sh
 cd laravel
-composer install
-php artisan route:list
+composer install --no-interaction --prefer-dist
+composer validate --no-check-publish
+composer audit
+php artisan route:list --json
 composer test
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Opcionalmente copie .env.example para .env (não versionar). A API não usa sessões, banco, autenticação nem persistência. Não exponha a API à internet; use somente loopback e dados fictícios. Antes de publicar implemente autorização, limites de requisição no servidor, monitoramento e revisão de segurança.
+Copie `.env.example` para `.env` somente em instalação nova. Não versione esse arquivo nem segredos. `CACHE_STORE=file` é o padrão para manter o contador de requisições entre chamadas. O diretório `storage/framework/cache/data` precisa ser gravável. `CACHE_STORE=array` é reservado aos testes em processo único; ele não limita chamadas entre processos web.
 
-## Endpoints
+## Contrato HTTP
 
-```
-POST /api/aulas/planejar
+| Método | Rota | Uso |
+|---|---|---|
+| POST | `/api/aulas/planejar` | Objeto da aula; retorna plano JSON |
+| POST | `/api/aulas/planejar?formato=markdown` | Roteiro do professor |
+| POST | `/api/aulas/planejar?formato=aluno` | Material sem as descrições reservadas ao professor |
+| POST | `/api/aulas/planejar?formato=csv` | Cronograma CSV com proteção de fórmulas |
+| POST | `/api/series/resumo` | `{"aulas":[...]}`; resumo de 1 a 52 aulas |
 
-curl -H "Content-Type: application/json" --data-binary @../examples/aula-completa.json http://127.0.0.1:8000/api/aulas/planejar
-```
+`LessonController` chama `Ebd\Planner` e `Ebd\SeriesInsights`, preservando regras de datas, duração, tipos, materiais e referências. Entradas JSON têm limite de 256 KiB; datas duplicadas e séries vazias são rejeitadas. Nenhuma aula é gravada no servidor.
 
-GET /up verifica o bootstrap. Respostas JSON; entradas inválidas retornam 422. O teste executa requisições diretamente pelo kernel HTTP. O lock do Composer precisa ser gerado e revisado com as dependências instaladas antes de publicar uma versão reproduzível.
+Exemplo: `curl -H 'Content-Type: application/json' --data-binary @../examples/aula-completa.json http://127.0.0.1:8000/api/aulas/planejar`.
+
+
+## Arquitetura e limites
+
+`bootstrap/app.php` registra rotas, respostas JSON de erro e limite de 60 chamadas por minuto por IP. Respostas 429 incluem `Retry-After`. `config/filesystems.php` desativa rotas de upload/download desnecessárias. As rotas desta API não usam Eloquent, sessões, filas, banco ou armazenamento de uploads, pois essas funções não são necessárias ao escopo. As classes do domínio são reutilizadas por autoload do Composer, sem copiar regras.
+
+Entradas inválidas retornam 422, formato não suportado 415 e corpos acima do limite 413 nos endpoints JSON. Erros inesperados não devem expor stack traces: mantenha `APP_DEBUG=false`. Não há CORS personalizado para integrar uma SPA pública. Use o servidor em loopback; publicação exige uma decisão separada sobre identidade de usuários, autorização, TLS, proxy confiável e operação.
+
+## Verificação
+
+`composer test` executa smoke tests e regressões diretamente pelo kernel HTTP. As regressões cobrem casos válidos e inválidos, proteção de saída, limites, 429 e ausência das rotas de armazenamento. Exceções do executor encerram o processo com código 1. O workflow `Laravel API` instala dependências pelo lock, executa auditoria, lista rotas e roda os testes em PHP 8.3 e 8.4. A suíte original da raiz continua no workflow existente.
+
+O bootstrap mínimo usa um executor HTTP independente; `composer test` é o comando de teste deste módulo. Não há PHPUnit nem comando `artisan test` instalado aqui.
