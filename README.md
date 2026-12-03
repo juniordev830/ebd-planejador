@@ -119,6 +119,13 @@ O aplicativo organiza informações fornecidas pelo professor; não valida teolo
 
 O relatório `--series --insights` agora inclui `minutos_por_semana` (semanas ISO no formato `AAAA-WSS`), `intervalos_entre_aulas` e `pausas_acima_14_dias`. O cálculo ordena cronologicamente apenas as aulas com data e preserva o número original de cada aula; intervalos de **mais de 14 dias** são apontados para revisão do calendário. Aulas sem data continuam no planejamento, mas não produzem datas inventadas. Isso não substitui a escolha pedagógica do professor.
 
+## Limites de entrada da CLI
+
+O comando `planner.php` aceita arquivos JSON de aula ou série de até 2 MB
+(2.000.000 bytes, incluindo o BOM UTF-8 opcional). A CLI lê no máximo um byte
+além desse limite para detectar arquivos maiores antes de decodificar o JSON.
+Opções repetidas, inclusive com valores diferentes, são rejeitadas com código 2.
+
 ## Documentação de desenvolvimento
 
 O [guia de validação e evolução](docs/GUIA_DE_VALIDACAO.md) registra o estado atual, os testes e os próximos incrementos deste projeto.

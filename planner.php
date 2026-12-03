@@ -31,7 +31,14 @@ function plannerCli(array $arguments): int
     $bibleDirectory = null;
     $translation = 'ACF11';
     $translationProvided = false;
+    $seenOptions = [];
     foreach (array_slice($arguments, 2) as $option) {
+        $flag = explode('=', $option, 2)[0];
+        if (isset($seenOptions[$flag])) {
+            fwrite(STDERR, "Opção repetida: $flag\n");
+            return 2;
+        }
+        $seenOptions[$flag] = true;
         if ($option === '--insights') {
             $insights = true;
         } elseif ($option === '--series') {
@@ -71,9 +78,14 @@ function plannerCli(array $arguments): int
         if (!is_file($file) || !is_readable($file)) {
             throw new RuntimeException('Arquivo não encontrado ou sem permissão de leitura');
         }
-        $text = file_get_contents($file);
+        $maxJsonBytes = 2_000_000;
+        // Read at most one extra byte to distinguish an exact fit from overflow.
+        $text = file_get_contents($file, false, null, 0, $maxJsonBytes + 1);
         if ($text === false) {
             throw new RuntimeException('Falha ao ler o arquivo');
+        }
+        if (strlen($text) > $maxJsonBytes) {
+            throw new InvalidArgumentException('JSON da aula ou série excede 2 MB');
         }
         if (str_starts_with($text, "\xEF\xBB\xBF")) {
             $text = substr($text, 3);
