@@ -261,6 +261,38 @@ $tests = [
             unlink($file);
         }
     },
+    'cli accepts UTF-8 BOM at the JSON byte limit and rejects a larger file' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'ebd');
+        try {
+            $json = "\xEF\xBB\xBF" . json_encode(lesson(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, str_pad($json, 2_000_000, ' '));
+            [$code, $out] = runCli([$file]);
+            same(0, $code);
+            same(4, json_decode($out, true, 32, JSON_THROW_ON_ERROR)['resumo']['blocos']);
+
+            file_put_contents($file, ' ', FILE_APPEND);
+            [$code, $out, $error] = runCli([$file]);
+            same(2, $code);
+            same('', $out);
+            truth(str_contains($error, '2 MB'), 'Limite de entrada ausente');
+        } finally {
+            unlink($file);
+        }
+    },
+    'cli rejects repeated options instead of choosing another format' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'ebd');
+        try {
+            file_put_contents($file, json_encode(lesson(), JSON_THROW_ON_ERROR));
+            foreach ([['--format=markdown', '--format=json'], ['--series', '--series']] as $options) {
+                [$code, $out, $error] = runCli([$file, ...$options]);
+                same(2, $code);
+                same('', $out);
+                truth(str_contains($error, 'repetida'), 'Erro de parâmetro repetido ausente');
+            }
+        } finally {
+            unlink($file);
+        }
+    },
     'cli validates malformed input and options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
         try {
