@@ -17,6 +17,9 @@ php main.php 90 examples/aula.json
 php main.php --self-test
 ```
 
+A interface original (`main.php`) aceita uma lista JSON de blocos em um arquivo
+local de até 2 MB. Para aulas com mais detalhes, use `planner.php`.
+
 A nova interface trabalha com objetos completos de aula:
 
 ```sh
