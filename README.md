@@ -33,6 +33,14 @@ php planner.php examples/serie.json --series
 php planner.php examples/serie.json --series --insights
 ```
 
+Use `-` no lugar do arquivo para ler o JSON da entrada padrão, sem criar
+um arquivo intermediário. O mesmo limite de 2 MB e as mesmas opções se aplicam:
+
+```sh
+php planner.php - --format=student < examples/aula-completa.json
+php planner.php - --series --insights < examples/serie.json
+```
+
 A saída é enviada para stdout; para salvar um arquivo, redirecione explicitamente: `php planner.php examples/aula-completa.json --format=markdown > roteiro.md`. O programa não escreve em arquivos por conta própria.
 
 
