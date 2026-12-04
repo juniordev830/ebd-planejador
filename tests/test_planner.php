@@ -73,9 +73,9 @@ function rejects(callable $callback, string $part = ''): void
     throw new RuntimeException('Esperada InvalidArgumentException');
 }
 
-function runCli(array $args, ?string $input = null): array
+function runCli(array $args, ?string $input = null, string $entry = 'planner.php'): array
 {
-    $command = array_merge([PHP_BINARY, __DIR__ . '/../planner.php'], $args);
+    $command = array_merge([PHP_BINARY, __DIR__ . '/../' . $entry], $args);
     $inputStream = $input === null ? null : fopen('php://temp', 'w+b');
     if ($inputStream !== null) {
         if ($inputStream === false || fwrite($inputStream, $input) !== strlen($input) || !rewind($inputStream)) {
@@ -313,6 +313,28 @@ $tests = [
             same(2, $code);
             same('', $out);
             truth(str_contains($error, '2 MB'), 'Limite de entrada ausente');
+        } finally {
+            unlink($file);
+        }
+    },
+    'legacy cli enforces the same byte limit and expects a list' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'ebd');
+        try {
+            $json = "\xEF\xBB\xBF" . '[{"titulo":"Abertura","minutos":10}]';
+            file_put_contents($file, str_pad($json, 2_000_000));
+            [$code, $out, $error] = runCli(['45', $file], null, 'main.php');
+            same(0, $code, $error);
+            same(35, json_decode($out, true, 32, JSON_THROW_ON_ERROR)['minutos_livres']);
+            file_put_contents($file, ' ', FILE_APPEND);
+            [$code, $out, $error] = runCli(['45', $file], null, 'main.php');
+            same(2, $code);
+            same('', $out);
+            truth(str_contains($error, '2 MB'), 'Limite ausente na CLI legada');
+            file_put_contents($file, '{}');
+            [$code, $out, $error] = runCli(['45', $file], null, 'main.php');
+            same(2, $code);
+            same('', $out);
+            truth(str_contains($error, 'lista de blocos'), 'Objeto aceito como cronograma');
         } finally {
             unlink($file);
         }
