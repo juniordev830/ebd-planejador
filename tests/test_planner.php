@@ -73,18 +73,29 @@ function rejects(callable $callback, string $part = ''): void
     throw new RuntimeException('Esperada InvalidArgumentException');
 }
 
-function runCli(array $args): array
+function runCli(array $args, ?string $input = null): array
 {
     $command = array_merge([PHP_BINARY, __DIR__ . '/../planner.php'], $args);
+    $inputStream = $input === null ? null : fopen('php://temp', 'w+b');
+    if ($inputStream !== null) {
+        if ($inputStream === false || fwrite($inputStream, $input) !== strlen($input) || !rewind($inputStream)) {
+            throw new RuntimeException('Não foi possível preparar a entrada da CLI');
+        }
+    }
     $process = proc_open(
         array_map('strval', $command),
-        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+        [0 => $inputStream ?? ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
         $pipes
     );
+    if (is_resource($inputStream)) {
+        fclose($inputStream);
+    }
     if (!is_resource($process)) {
         throw new RuntimeException('Não foi possível iniciar a CLI');
     }
-    fclose($pipes[0]);
+    if (isset($pipes[0])) {
+        fclose($pipes[0]);
+    }
     $stdout = stream_get_contents($pipes[1]);
     $stderr = stream_get_contents($pipes[2]);
     fclose($pipes[1]);
@@ -260,6 +271,33 @@ $tests = [
         } finally {
             unlink($file);
         }
+    },
+    'cli produces the same results from stdin and files' => function (): void {
+        foreach ([
+            ['aula-completa.json', ['--format=student']],
+            ['serie.json', ['--series', '--insights']],
+        ] as [$name, $options]) {
+            $path = __DIR__ . '/../examples/' . $name;
+            $document = file_get_contents($path);
+            truth(is_string($document), 'Exemplo de teste ausente');
+            $expected = runCli([$path, ...$options]);
+            same(0, $expected[0], $expected[2]);
+            same($expected, runCli(['-', ...$options], $document));
+        }
+    },
+    'cli checks stdin encoding and size before writing any output' => function (): void {
+        $document = "\xEF\xBB\xBF" . json_encode(lesson(), JSON_THROW_ON_ERROR);
+        [$code, $out, $error] = runCli(['-'], str_pad($document, 2_000_000));
+        same(0, $code, $error);
+        same('Alegria em Filipenses', json_decode($out, true, 64, JSON_THROW_ON_ERROR)['aula']['titulo']);
+        [$code, $out, $error] = runCli(['-'], str_pad($document, 2_000_001));
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, '2 MB'), 'Limite de entrada ausente');
+        [$code, $out, $error] = runCli(['-'], '{');
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'Erro:'), 'Erro de JSON ausente');
     },
     'cli accepts UTF-8 BOM at the JSON byte limit and rejects a larger file' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
