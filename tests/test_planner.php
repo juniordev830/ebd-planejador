@@ -353,6 +353,22 @@ $tests = [
             unlink($file);
         }
     },
+    'cli distinguishes a lesson object from a series JSON list' => function (): void {
+        $lessonJson = json_encode(lesson(), JSON_THROW_ON_ERROR);
+        [$code, $out, $error] = runCli(['-', '--series'], '{"0":' . $lessonJson . '}');
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'lista JSON de aulas'), 'Formato da série não identificado');
+
+        [$code, $out, $error] = runCli(['-'], '[' . $lessonJson . ']');
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'objeto JSON de aula'), 'Formato da aula não identificado');
+
+        [$code, $out] = runCli(['-', '--series', '--insights'], " \n[" . $lessonJson . ']');
+        same(0, $code);
+        truth(is_array(json_decode($out, true, 32, JSON_THROW_ON_ERROR)), 'Relatório JSON inválido');
+    },
     'cli validates malformed input and options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
         try {

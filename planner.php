@@ -100,6 +100,14 @@ function plannerCli(array $arguments): int
             throw new InvalidArgumentException('O JSON deve conter um objeto ou uma lista');
         }
 
+        // Associative decoding can make a JSON object with numeric keys look like a list.
+        $marcador = ltrim($text, " \t\n\r")[0];
+        if ($marcador !== ($series ? '[' : '{')) {
+            throw new InvalidArgumentException($series
+                ? 'O modo --series exige uma lista JSON de aulas'
+                : 'O modo de aula única exige um objeto JSON de aula');
+        }
+
         $plan = $insights ? SeriesInsights::summarize($input) :
             ($series ? Planner::series($input) : Planner::build($input));
         $passages = null;

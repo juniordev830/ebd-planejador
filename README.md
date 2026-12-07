@@ -29,7 +29,7 @@ php planner.php examples/aula-completa.json --format=student
 php planner.php examples/aula-completa.json --format=csv
 ```
 
-Para uma série de aulas, passe um JSON com uma lista de objetos no mesmo formato do exemplo:
+Para uma série de aulas, passe uma lista JSON de objetos, não um objeto com chaves numéricas. Para uma aula única, passe um objeto JSON:
 
 ```sh
 php planner.php examples/serie.json --series
