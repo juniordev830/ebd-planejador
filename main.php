@@ -18,15 +18,19 @@ try {
         try { plan($b,29); throw new RuntimeException('Falha'); } catch(InvalidArgumentException $e) {}
         echo "2 cenários OK\n"; exit(0);
     }
-    if(count($argv)!==3 || !ctype_digit($argv[1])) throw new InvalidArgumentException('Uso: php main.php MINUTOS aula.json');
+    if(count($argv)!==3 || !ctype_digit($argv[1])) throw new InvalidArgumentException('Uso: php main.php MINUTOS aula.json|-');
     $file = $argv[2];
     $maxJsonBytes = 2_000_000;
-    if (!is_file($file) || !is_readable($file)) {
-        throw new RuntimeException('Arquivo não encontrado ou sem permissão de leitura');
+    if ($file === '-') {
+        $text = stream_get_contents(STDIN, $maxJsonBytes + 1);
+    } else {
+        if (!is_file($file) || !is_readable($file)) {
+            throw new RuntimeException('Arquivo não encontrado ou sem permissão de leitura');
+        }
+        $text = file_get_contents($file, false, null, 0, $maxJsonBytes + 1);
     }
-    $text = file_get_contents($file, false, null, 0, $maxJsonBytes + 1);
     if ($text === false) {
-        throw new RuntimeException('Falha de leitura');
+        throw new RuntimeException($file === '-' ? 'Falha ao ler a entrada padrão' : 'Falha de leitura');
     }
     if (strlen($text) > $maxJsonBytes) {
         throw new InvalidArgumentException('JSON da aula excede 2 MB');
