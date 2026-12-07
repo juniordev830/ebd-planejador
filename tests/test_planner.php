@@ -339,6 +339,26 @@ $tests = [
             unlink($file);
         }
     },
+    'legacy cli accepts a bounded list from stdin' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'ebd');
+        try {
+            $document = "\xEF\xBB\xBF" . '[{"titulo":"Abertura","minutos":10}]';
+            $exact = str_pad($document, 2_000_000);
+            file_put_contents($file, $exact);
+            $expected = runCli(['45', $file], null, 'main.php');
+            same(0, $expected[0], $expected[2]);
+            same($expected, runCli(['45', '-'], $exact, 'main.php'));
+
+            foreach ([[$exact . ' ', '2 MB'], ['{}', 'lista de blocos'], ['[', 'Erro:']] as [$input, $message]) {
+                [$code, $out, $error] = runCli(['45', '-'], $input, 'main.php');
+                same(2, $code);
+                same('', $out);
+                truth(str_contains($error, $message), 'O diagnóstico não corresponde à entrada');
+            }
+        } finally {
+            unlink($file);
+        }
+    },
     'cli rejects repeated options instead of choosing another format' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
         try {
