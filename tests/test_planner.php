@@ -104,6 +104,37 @@ function runCli(array $args, ?string $input = null, string $entry = 'planner.php
 }
 
 $tests = [
+    'cli distinguishes JSON structures inside individual and series lessons' => function (): void {
+        $block = ['titulo' => 'Bloco fictício', 'minutos' => 15];
+        $sample = ['titulo' => 'Aula fictícia', 'duracao' => 30, 'blocos' => [$block]];
+        $invalid = [
+            [['blocos' => (object) [$block]] + $sample, 'blocos'],
+            [['blocos' => [[$block]]] + $sample, 'blocos[0]'],
+            [['blocos' => [['materiais' => (object) []] + $block]] + $sample, 'materiais'],
+            [['blocos' => [['materiais' => (object) ['Quadro inventado']] + $block]] + $sample, 'materiais'],
+        ];
+        foreach ($invalid as [$malformed, $field]) {
+            foreach ([[['-'], $malformed], [['-', '--series', '--insights'], [$malformed]]] as [$args, $body]) {
+                [$code, $out, $error] = runCli($args, json_encode($body, JSON_THROW_ON_ERROR));
+                same(2, $code, $field);
+                same('', $out);
+                truth(str_contains($error, $field), 'Campo inválido não indicado: ' . $error);
+            }
+        }
+        [$code, $out, $error] = runCli(['-', '--series'], json_encode([[]], JSON_THROW_ON_ERROR));
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'objeto'), 'Tipo de aula em série deve ser indicado');
+
+        foreach ([[], ['materiais' => null], ['materiais' => []], ['materiais' => ['Quadro inventado']]] as $optional) {
+            $valid = ['blocos' => [$optional + $block]] + $sample;
+            [$code, $out, $error] = runCli(['-'], json_encode($valid, JSON_THROW_ON_ERROR));
+            same(0, $code, $error);
+            $decoded = json_decode($out, true, 64, JSON_THROW_ON_ERROR);
+            same($optional['materiais'] ?? [], $decoded['resumo']['materiais']);
+        }
+    },
+
     'build returns ordered times and available minutes' => function (): void {
         $plan = Planner::build(lesson());
         same('09:30', $plan['blocos'][0]['horario_inicio']);
