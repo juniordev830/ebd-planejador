@@ -9,6 +9,28 @@ use Ebd\Planner;
 use Ebd\SeriesInsights;
 use Ebd\BibleData;
 
+/** Convert a JSON lesson without treating numeric-keyed objects as lists. */
+function plannerJsonLesson(stdClass $lesson): array
+{
+    $fields = (array) $lesson;
+    if (!isset($fields['blocos'])) {
+        return $fields;
+    }
+    if (!is_array($fields['blocos'])) {
+        throw new InvalidArgumentException('blocos deve ser uma lista JSON');
+    }
+    foreach ($fields['blocos'] as $index => $block) {
+        if (!$block instanceof stdClass) {
+            throw new InvalidArgumentException("blocos[$index] deve ser um objeto JSON");
+        }
+        if (isset($block->materiais) && !is_array($block->materiais)) {
+            throw new InvalidArgumentException("blocos[$index].materiais deve ser lista JSON");
+        }
+        $fields['blocos'][$index] = (array) $block;
+    }
+    return $fields;
+}
+
 /**
  * Usage:
  *   php planner.php lesson.json [--format=json|markdown|student|csv]
@@ -95,17 +117,27 @@ function plannerCli(array $arguments): int
         if (str_starts_with($text, "\xEF\xBB\xBF")) {
             $text = substr($text, 3);
         }
-        $input = json_decode($text, true, 64, JSON_THROW_ON_ERROR);
-        if (!is_array($input)) {
+        $decoded = json_decode($text, false, 64, JSON_THROW_ON_ERROR);
+        if (!is_array($decoded) && !$decoded instanceof stdClass) {
             throw new InvalidArgumentException('O JSON deve conter um objeto ou uma lista');
         }
 
-        // Associative decoding can make a JSON object with numeric keys look like a list.
-        $marcador = ltrim($text, " \t\n\r")[0];
-        if ($marcador !== ($series ? '[' : '{')) {
-            throw new InvalidArgumentException($series
-                ? 'O modo --series exige uma lista JSON de aulas'
-                : 'O modo de aula única exige um objeto JSON de aula');
+        if ($series) {
+            if (!is_array($decoded)) {
+                throw new InvalidArgumentException('O modo --series exige uma lista JSON de aulas');
+            }
+            $input = [];
+            foreach ($decoded as $index => $lesson) {
+                if (!$lesson instanceof stdClass) {
+                    throw new InvalidArgumentException("Aula $index deve ser um objeto JSON");
+                }
+                $input[] = plannerJsonLesson($lesson);
+            }
+        } else {
+            if (!$decoded instanceof stdClass) {
+                throw new InvalidArgumentException('O modo de aula única exige um objeto JSON de aula');
+            }
+            $input = plannerJsonLesson($decoded);
         }
 
         $plan = $insights ? SeriesInsights::summarize($input) :

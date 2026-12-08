@@ -31,7 +31,12 @@ php planner.php examples/aula-completa.json --format=student
 php planner.php examples/aula-completa.json --format=csv
 ```
 
-Para uma série de aulas, passe uma lista JSON de objetos, não um objeto com chaves numéricas. Para uma aula única, passe um objeto JSON:
+Para uma série de aulas, passe uma lista JSON de objetos, não um objeto com chaves numéricas. Para uma aula única, passe um objeto JSON.
+
+Dentro da aula, `blocos` precisa ser uma lista JSON de objetos.
+`materiais`, quando não for `null`, precisa ser uma lista JSON.
+Objetos com chaves numéricas não substituem essas listas.
+Veja os [critérios](docs/specs/listas-json-na-aula.md).
 
 ```sh
 php planner.php examples/serie.json --series
