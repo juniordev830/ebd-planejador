@@ -237,22 +237,53 @@ final class Planner
     public static function csv(array $plan): string
     {
         self::assertPlan($plan);
+        $rows = [];
+        foreach ($plan['blocos'] as $block) {
+            $rows[] = [
+                $block['ordem'],
+                $block['horario_inicio'],
+                $block['horario_fim'],
+                self::safeCell($block['titulo']),
+                $block['tipo'],
+                $block['minutos'],
+                self::safeCell($block['referencia']),
+            ];
+        }
+        return self::writeCsv(['Ordem', 'Início', 'Fim', 'Título', 'Tipo', 'Minutos', 'Referência'], $rows);
+    }
+
+    /** Render the validated series as a teaching calendar in input order. */
+    public static function seriesCsv(array $series): string
+    {
+        if (!isset($series['aulas']) || !is_array($series['aulas'])) {
+            throw new \InvalidArgumentException('O argumento deve ser uma série gerada por series()');
+        }
+        $rows = [];
+        foreach ($series['aulas'] as $plan) {
+            self::assertPlan($plan);
+            $lesson = $plan['aula'];
+            $rows[] = [
+                $lesson['data'] ?? '',
+                self::safeCell($lesson['titulo']),
+                self::safeCell($lesson['turma']),
+                $lesson['inicio'],
+                $lesson['fim'],
+                $lesson['duracao'],
+            ];
+        }
+        return self::writeCsv(['Data', 'Título', 'Turma', 'Início', 'Fim', 'Duração (min)'], $rows);
+    }
+
+    private static function writeCsv(array $header, array $rows): string
+    {
         $stream = fopen('php://temp', 'w+');
         if ($stream === false) {
             throw new \RuntimeException('Não foi possível criar o CSV');
         }
         try {
-            fputcsv($stream, ['Ordem', 'Início', 'Fim', 'Título', 'Tipo', 'Minutos', 'Referência'], ',', '"', '');
-            foreach ($plan['blocos'] as $block) {
-                fputcsv($stream, [
-                    $block['ordem'],
-                    $block['horario_inicio'],
-                    $block['horario_fim'],
-                    self::safeCell($block['titulo']),
-                    $block['tipo'],
-                    $block['minutos'],
-                    self::safeCell($block['referencia']),
-                ], ',', '"', '');
+            fputcsv($stream, $header, ',', '"', '');
+            foreach ($rows as $row) {
+                fputcsv($stream, $row, ',', '"', '');
             }
             rewind($stream);
             $output = stream_get_contents($stream);

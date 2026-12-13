@@ -34,7 +34,7 @@ function plannerJsonLesson(stdClass $lesson): array
 /**
  * Usage:
  *   php planner.php lesson.json [--format=json|markdown|student|csv]
- *   php planner.php course.json --series
+ *   php planner.php course.json --series [--format=json|csv]
  *   php planner.php - --format=student < lesson.json
  *
  * All exports go to stdout. No files are overwritten by the application.
@@ -92,8 +92,12 @@ function plannerCli(array $arguments): int
         fwrite(STDERR, "Consulta bíblica exige --biblia-dir e aceita apenas uma aula nos formatos json, markdown ou student\n");
         return 2;
     }
-    if ($series && $format !== 'json') {
-        fwrite(STDERR, "A opção --series só admite --format=json\n");
+    if ($insights && $format !== 'json') {
+        fwrite(STDERR, "A opção --insights só admite --format=json\n");
+        return 2;
+    }
+    if ($series && !in_array($format, ['json', 'csv'], true)) {
+        fwrite(STDERR, "A opção --series só admite --format=json ou --format=csv\n");
         return 2;
     }
 
@@ -150,7 +154,7 @@ function plannerCli(array $arguments): int
         $output = match ($format) {
             'markdown' => Planner::markdown($plan),
             'student' => Planner::studentHandout($plan),
-            'csv' => Planner::csv($plan),
+            'csv' => $series ? Planner::seriesCsv($plan) : Planner::csv($plan),
             default => json_encode($plan, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR) . "\n",
         };
         if ($passages !== null && ($format === 'markdown' || $format === 'student')) {

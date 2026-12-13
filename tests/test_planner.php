@@ -435,6 +435,36 @@ $tests = [
             unlink($file);
         }
     },
+    'series CSV exports one row per lesson without teacher notes' => function (): void {
+        $body = json_encode([
+            lesson(['titulo' => '=Título fictício', 'turma' => 'Jovens, turma A']),
+            lesson(['data' => null, 'turma' => null]),
+        ], JSON_THROW_ON_ERROR);
+        [$code, $out, $error] = runCli(['-', '--series', '--format=csv'], $body);
+        same(0, $code, $error);
+        $csv = fopen('php://temp', 'w+');
+        fwrite($csv, $out);
+        rewind($csv);
+        try {
+            same(['Data', 'Título', 'Turma', 'Início', 'Fim', 'Duração (min)'], fgetcsv($csv, 0, ',', '"', ''));
+            same(['2026-11-08', "'=Título fictício", 'Jovens, turma A', '09:30', '11:00', '90'], fgetcsv($csv, 0, ',', '"', ''));
+            same(['', 'Alegria em Filipenses', '', '09:30', '11:00', '90'], fgetcsv($csv, 0, ',', '"', ''));
+            same(false, fgetcsv($csv, 0, ',', '"', ''));
+        } finally {
+            fclose($csv);
+        }
+    },
+    'series CSV rejects duplicate dates and cannot be combined with insights' => function (): void {
+        $body = json_encode([lesson(), lesson()], JSON_THROW_ON_ERROR);
+        [$code, $out, $error] = runCli(['-', '--series', '--format=csv'], $body);
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'Data repetida'), $error);
+        [$code, $out, $error] = runCli(['-', '--series', '--insights', '--format=csv'], $body);
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, '--insights'), $error);
+    },
     'cli supports series with independent lessons' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
         try {
