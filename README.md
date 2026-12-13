@@ -40,8 +40,14 @@ Veja os [critérios](docs/specs/listas-json-na-aula.md).
 
 ```sh
 php planner.php examples/serie.json --series
+php planner.php examples/serie.json --series --format=csv
 php planner.php examples/serie.json --series --insights
 ```
+
+O CSV da série gera uma linha por aula, na ordem do arquivo, com data, título,
+turma, início, fim e duração. Aulas sem data continuam no relatório, com data em
+branco. Use esse formato para compartilhar o calendário sem notas internas.
+O modo `--insights` continua disponível apenas em JSON.
 
 Use `-` no lugar do arquivo para ler o JSON da entrada padrão, sem criar
 um arquivo intermediário. O mesmo limite de 2 MB e as mesmas opções se aplicam:
