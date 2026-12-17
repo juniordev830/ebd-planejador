@@ -4,6 +4,44 @@
 
 Ferramenta local e sem dependências externas para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
 
+## Arquitetura e GitDiagram
+
+<!-- gitdiagram:inicio -->
+[![GitDiagram — arquitetura interativa](https://gitdiagram.com/juniordev830/ebd-planejador/diagram.png)](https://gitdiagram.com/juniordev830/ebd-planejador)
+
+[Explorar arquitetura interativa no GitDiagram](https://gitdiagram.com/juniordev830/ebd-planejador). A imagem acompanha a versão gerada no serviço; o Mermaid abaixo mantém um mapa local versionado.
+<!-- gitdiagram:fim -->
+
+```mermaid
+%%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#17243b","lineColor":"#8a72aa","edgeLabelBackground":"#f4f0fa","tertiaryTextColor":"#17243b"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":36}}}%%
+flowchart TD
+    subgraph A["ENTRADAS"]
+      Input["Arquivo JSON ou stdin"]
+      Input --> Legacy["CLI original · main.php"]
+      Input --> CLI["CLI ampliada · planner.php"]
+    end
+    subgraph B["PLANEJAMENTO"]
+      CLI --> Planner["Domínio · src/Planner.php"]
+      Planner --> Lesson["Validação e cronograma"]
+      Planner --> Series["Diagnóstico de série"]
+    end
+    subgraph C["SAÍDAS"]
+      Legacy --> Schedule["Cronograma"]
+      Lesson --> Formats["JSON · Markdown · Student · CSV"]
+      Series --> Insights["Calendário ou diagnóstico"]
+    end
+    classDef blue fill:#e5edff,stroke:#7893c0,color:#17243b
+    classDef green fill:#e1f2e8,stroke:#6a9c80,color:#17243b
+    classDef peach fill:#faeadb,stroke:#b18b67,color:#17243b
+    classDef rose fill:#f6e2ee,stroke:#b483a4,color:#17243b
+    class Input,Legacy,CLI blue
+    class Planner,Lesson,Series green
+    class Schedule,Formats,Insights peach
+    style A fill:#dce7fa,stroke:#7893c0,color:#17243b
+    style B fill:#dceee5,stroke:#6a9c80,color:#17243b
+    style C fill:#f5e6d9,stroke:#b18b67,color:#17243b
+```
+
 ## Requisitos
 
 PHP 8.3 ou superior. O planejamento funciona sem Composer, banco de dados ou acesso à internet.
