@@ -6,11 +6,7 @@ Ferramenta local e sem dependências externas para organizar aulas de Escola Bí
 
 ## Arquitetura e GitDiagram
 
-<!-- gitdiagram:inicio -->
-[![GitDiagram — arquitetura interativa](https://gitdiagram.com/juniordev830/ebd-planejador/diagram.png)](https://gitdiagram.com/juniordev830/ebd-planejador)
-
-[Explorar arquitetura interativa no GitDiagram](https://gitdiagram.com/juniordev830/ebd-planejador). A imagem acompanha a versão gerada no serviço; o Mermaid abaixo mantém um mapa local versionado.
-<!-- gitdiagram:fim -->
+Mapa de arquitetura no estilo GitDiagram, renderizado nativamente pelo GitHub.
 
 ```mermaid
 %%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#17243b","lineColor":"#8a72aa","edgeLabelBackground":"#f4f0fa","tertiaryTextColor":"#17243b"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":36}}}%%
