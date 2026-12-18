@@ -4,38 +4,37 @@
 
 Ferramenta local e sem dependências externas para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
 
-## Arquitetura e GitDiagram
+## Mapa da arquitetura
 
-Mapa de arquitetura no estilo GitDiagram, renderizado nativamente pelo GitHub.
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI [`planner.php`](planner.php) e a [API Laravel opcional](laravel/README.md) reutilizam o domínio PHP. A CLI também pode consultar uma base bíblica local. A entrada legada [`main.php`](main.php) tem fluxo próprio e não está no mapa.
 
 ```mermaid
-%%{init: {"theme":"base","themeVariables":{"primaryTextColor":"#17243b","lineColor":"#8a72aa","edgeLabelBackground":"#f4f0fa","tertiaryTextColor":"#17243b"},"flowchart":{"curve":"basis","nodeSpacing":24,"rankSpacing":36}}}%%
 flowchart TD
-    subgraph A["ENTRADAS"]
-      Input["Arquivo JSON ou stdin"]
-      Input --> Legacy["CLI original · main.php"]
-      Input --> CLI["CLI ampliada · planner.php"]
-    end
-    subgraph B["PLANEJAMENTO"]
-      CLI --> Planner["Domínio · src/Planner.php"]
-      Planner --> Lesson["Validação e cronograma"]
-      Planner --> Series["Diagnóstico de série"]
-    end
-    subgraph C["SAÍDAS"]
-      Legacy --> Schedule["Cronograma"]
-      Lesson --> Formats["JSON · Markdown · Student · CSV"]
-      Series --> Insights["Calendário ou diagnóstico"]
-    end
-    classDef blue fill:#e5edff,stroke:#7893c0,color:#17243b
-    classDef green fill:#e1f2e8,stroke:#6a9c80,color:#17243b
-    classDef peach fill:#faeadb,stroke:#b18b67,color:#17243b
-    classDef rose fill:#f6e2ee,stroke:#b483a4,color:#17243b
-    class Input,Legacy,CLI blue
-    class Planner,Lesson,Series green
-    class Schedule,Formats,Insights peach
-    style A fill:#dce7fa,stroke:#7893c0,color:#17243b
-    style B fill:#dceee5,stroke:#6a9c80,color:#17243b
-    style C fill:#f5e6d9,stroke:#b18b67,color:#17243b
+  subgraph MAPA["Fluxo do projeto"]
+    A("JSON da aula ou série<br/>examples/aula.json")
+    B("CLI principal<br/>planner.php")
+    C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
+    D("Plano e cronograma<br/>src/Planner.php")
+    E("Diagnóstico de séries<br/>src/SeriesInsights.php")
+    F("Base bíblica local opcional<br/>src/BibleData.php")
+    G("JSON, Markdown ou CSV<br/>saídas")
+    A -->|"alimenta"| B
+    B -->|"planeja com"| D
+    C -->|"planeja com"| D
+    B -->|"consulta diagnóstico em"| E
+    C -->|"resume séries com"| E
+    E -->|"reutiliza"| D
+    B -->|"busca passagens em"| F
+    D -->|"formata"| G
+    E -->|"gera resumo JSON"| G
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class A,B,C,D,E,F card
+  class G output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
 ## Requisitos
