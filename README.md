@@ -4,6 +4,39 @@
 
 Ferramenta local e sem dependências externas para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
 
+## Mapa da arquitetura
+
+<!-- mapa-arquitetura: referencia-2026-12-17 -->
+
+A CLI [`planner.php`](planner.php) e a [API Laravel opcional](laravel/README.md) reutilizam o domínio PHP. A CLI também pode consultar uma base bíblica local. A entrada legada [`main.php`](main.php) tem fluxo próprio e não está no mapa.
+
+```mermaid
+flowchart TD
+  subgraph MAPA["Fluxo do projeto"]
+    A("JSON da aula ou série<br/>examples/aula.json")
+    B("CLI principal<br/>planner.php")
+    C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
+    D("Plano e cronograma<br/>src/Planner.php")
+    E("Diagnóstico de séries<br/>src/SeriesInsights.php")
+    F("Base bíblica local opcional<br/>src/BibleData.php")
+    G("JSON, Markdown ou CSV<br/>saídas")
+    A -->|"alimenta"| B
+    B -->|"planeja com"| D
+    C -->|"planeja com"| D
+    B -->|"consulta diagnóstico em"| E
+    C -->|"resume séries com"| E
+    E -->|"reutiliza"| D
+    B -->|"busca passagens em"| F
+    D -->|"formata"| G
+    E -->|"gera resumo JSON"| G
+  end
+  classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
+  classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
+  class A,B,C,D,E,F card
+  class G output
+  style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
+```
+
 ## Requisitos
 
 PHP 8.3 ou superior. O planejamento funciona sem Composer, banco de dados ou acesso à internet.
