@@ -37,6 +37,8 @@ flowchart TD
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
+Na [API Laravel](laravel/README.md), `POST /api/series/resumo` exige uma lista JSON de objetos no campo `aulas`. Objetos com índices numéricos, listas de listas e outras estruturas inválidas retornam HTTP 422.
+
 ## Requisitos
 
 PHP 8.3 ou superior. O planejamento funciona sem Composer, banco de dados ou acesso à internet.

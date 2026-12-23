@@ -32,9 +32,13 @@ final class LessonController
 
     public function series(Request $request)
     {
-        return $this->withPayload($request, function (array $payload) {
-            $lessons = $payload['aulas'] ?? null;
+        return $this->withPayload($request, function (array $payload, \stdClass $document) {
+            $lessons = $document->aulas ?? null;
             if (!is_array($lessons)) throw new \InvalidArgumentException('Informe a lista aulas.');
+            foreach ($lessons as $lesson) {
+                if (!$lesson instanceof \stdClass) throw new \InvalidArgumentException('Cada aula deve ser um objeto JSON.');
+            }
+            $lessons = $payload['aulas'];
             return response()->json(SeriesInsights::summarize($lessons));
         });
     }
@@ -46,7 +50,7 @@ final class LessonController
         try {
             $payload = json_decode($request->getContent(), false, 64, JSON_THROW_ON_ERROR);
             if (!$payload instanceof \stdClass) throw new \InvalidArgumentException('Envie um objeto JSON.');
-            return $action(json_decode($request->getContent(), true, 64, JSON_THROW_ON_ERROR));
+            return $action(json_decode($request->getContent(), true, 64, JSON_THROW_ON_ERROR), $payload);
         } catch (\InvalidArgumentException | \JsonException $error) {
             return response()->json(['erro' => $error->getMessage()], 422);
         }
