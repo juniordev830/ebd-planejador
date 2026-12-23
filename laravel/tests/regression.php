@@ -40,6 +40,8 @@ http('POST','/api/aulas/planejar',422,'[]');
 http('POST','/api/series/resumo',200,json_encode(['aulas'=>[$lesson]], JSON_THROW_ON_ERROR),fn ($r) => payload($r) === SeriesInsights::summarize([$lesson]));
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$lesson,$lesson]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',422,'{"aulas":[]}');
+http('POST','/api/series/resumo',422,json_encode(['aulas'=>(object)[0=>$lesson]], JSON_THROW_ON_ERROR));
+http('POST','/api/series/resumo',422,json_encode(['aulas'=>[[]]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',413,str_repeat(' ',262145));
 $probe = '/api/aulas/planejar'; $probeStatus = 405;
 // GET method rejection does not run route middleware. Probe the POST route below.
