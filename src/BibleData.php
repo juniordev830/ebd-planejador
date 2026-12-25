@@ -144,13 +144,14 @@ final class BibleData
     }
 
     /** @return list<array<string,mixed>> */
-    public static function forLesson(array $plan, string $dataDirectory, string $translation = 'ACF11'): array
+    public static function forLesson(array $plan, string $dataDirectory, string $translation = 'ACF11', bool $student = false): array
     {
         if (!isset($plan['resumo']['referencias']) || !is_array($plan['resumo']['referencias'])) {
             throw new \InvalidArgumentException('O plano deve ser gerado por Planner::build()');
         }
         $result = [];
-        foreach ($plan['resumo']['referencias'] as $reference) {
+        $references = $student ? Planner::studentReferences($plan) : $plan['resumo']['referencias'];
+        foreach ($references as $reference) {
             try {
                 $result[] = self::lookup($reference, $dataDirectory, $translation);
             } catch (\InvalidArgumentException | \RuntimeException $error) {

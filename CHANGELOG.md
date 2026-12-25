@@ -1,5 +1,8 @@
 # Histórico
 
+## Não lançado
+- O roteiro do aluno omite referências exclusivas de intervalos, inclusive na consulta bíblica local.
+
 ## 0.1.0
 - CLI e API passam pela mesma validação de estruturas JSON; objetos numéricos não substituem listas de blocos ou materiais.
 - Rejeita controles de terminal C0/C1 e DEL no domínio sem alterar Unicode comum.

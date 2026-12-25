@@ -223,6 +223,19 @@ final class Planner
         return implode("\n", $lines) . "\n";
     }
 
+    /** References appearing in student-visible blocks, deduplicated in their order. */
+    public static function studentReferences(array $plan): array
+    {
+        self::assertPlan($plan);
+        $references = [];
+        foreach ($plan['blocos'] as $block) {
+            if ($block['tipo'] !== 'intervalo' && $block['referencia'] !== '') {
+                $references[self::key($block['referencia'])] ??= $block['referencia'];
+            }
+        }
+        return array_values($references);
+    }
+
     /** Student handout excludes teacher descriptions and preparation notes. */
     public static function studentHandout(array $plan): string
     {
@@ -246,10 +259,11 @@ final class Planner
         }
         $lines[] = '';
         $lines[] = '## Referências';
-        foreach ($plan['resumo']['referencias'] as $reference) {
+        $references = self::studentReferences($plan);
+        foreach ($references as $reference) {
             $lines[] = '- ' . self::markdownText($reference);
         }
-        if (!$plan['resumo']['referencias']) {
+        if (!$references) {
             $lines[] = 'Referências não informadas.';
         }
         return implode("\n", $lines) . "\n";

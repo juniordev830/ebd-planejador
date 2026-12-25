@@ -183,6 +183,26 @@ $tests = [
             }
         }
     },
+    'CLI student não consulta ou imprime referência exclusiva do intervalo' => static function () use ($root, $lesson): void {
+        $input = $lesson;
+        $input['blocos'][1]['tipo'] = 'intervalo';
+        $input['blocos'][1]['referencia'] = 'Jo 3:16';
+        $file = $root . '/intervalo.json';
+        file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+        [$code, $out, $err] = bibleRunCli([$file, '--format=student', '--biblia-dir=' . $root, '--traducao=TEST']);
+        bibleSame(0, $code, $err);
+        bibleSame(false, str_contains($out, 'Jo 3:16'), 'referência do intervalo');
+        bibleSame(false, str_contains($out, 'Exemplo autoral do teste.'), 'texto do intervalo');
+        bibleSame(true, str_contains($out, 'Texto sintético da aula de teste.'), 'texto de estudo');
+        [$code, $out, $err] = bibleRunCli([$file, '--format=markdown', '--biblia-dir=' . $root, '--traducao=TEST']);
+        bibleSame(0, $code, $err);
+        bibleSame(true, str_contains($out, 'Exemplo autoral do teste.'), 'consulta do professor preservada');
+        $input['blocos'][1]['referencia'] = 'referência reservada não reconhecida';
+        file_put_contents($file, json_encode($input, JSON_THROW_ON_ERROR));
+        [$code, $out, $err] = bibleRunCli([$file, '--format=student', '--biblia-dir=' . $root, '--traducao=TEST']);
+        bibleSame(0, $code, 'intervalo não deve ser consultado');
+        bibleSame('', $err, 'nenhum diagnóstico do intervalo');
+    },
     'CLI não permite base bíblica em série ou CSV' => static function () use ($root, $lessonFile): void {
         foreach (['--series', '--format=csv'] as $option) {
             [$code, , $err] = bibleRunCli([$lessonFile, $option, '--biblia-dir=' . $root]);

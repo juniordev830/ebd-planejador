@@ -307,6 +307,21 @@ $tests = [
         truth(!str_contains($text, 'Notas reservadas'), 'Notas privadas vazaram');
         truth(!str_contains($text, 'Projetor'), 'Material do professor vazou');
     },
+    'student excludes interval reference while preserving shared references' => function (): void {
+        $input = lesson();
+        $input['blocos'][0]['tipo'] = 'intervalo';
+        $input['blocos'][0]['referencia'] = 'Referência reservada fictícia';
+        $input['blocos'][2]['tipo'] = 'intervalo';
+        $input['blocos'][2]['referencia'] = 'Fp 3:7-9';
+        $plan = Planner::build($input);
+        $student = Planner::studentHandout($plan);
+        truth(!str_contains($student, 'Referência reservada fictícia'), 'Referência de intervalo vazou');
+        truth(str_contains($student, 'Fp 3:7-9'), 'Referência compartilhada perdida');
+        truth(str_contains(Planner::markdown($plan), 'Referência reservada fictícia'), 'Roteiro do professor alterado');
+        [$code, $out, $err] = runCli(['-', '--format=student'], json_encode($input, JSON_THROW_ON_ERROR));
+        same(0, $code, $err);
+        same($student, $out);
+    },
     'csv quotes commas and blocks formula injection' => function (): void {
         $plan = Planner::build(lesson([
             'blocos' => [[
