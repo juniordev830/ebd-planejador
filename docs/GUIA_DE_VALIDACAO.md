@@ -38,3 +38,7 @@ Manter textos bíblicos ou conteúdo de editoras fora dos exemplos, salvo materi
 - Executar `php planner.php examples/aula-completa.json --biblia-dir=data/bible-data --traducao=ACF11 --format=markdown` após instalar os arquivos.
 - Sem `--biblia-dir`, a CLI anterior deve manter exatamente seu comportamento; séries e CSV não utilizam a base.
 - Não versionar `data/bible-data/` nem incorporar documentos sem licença no repositório do planejador.
+
+### Exportação Markdown literal
+
+Use campos fictícios com imagens e links Markdown, delimitadores de tabela, barras invertidas e entidades HTML. Confirme na CLI e nas respostas Markdown/aluno da API que ficam escapados, preservando o conteúdo textual. JSON e CSV não usam esse escape Markdown. Renderizadores externos podem aplicar autolinks.

@@ -273,6 +273,34 @@ $tests = [
         truth(str_contains($text, '&lt;script&gt;\\|a'), 'Escape ausente');
         truth(!str_contains($text, '<script>'), 'HTML cru vazou');
     },
+    'markdown lesson text cannot introduce images links or table cells' => function (): void {
+        $fixture = '![foto](https://fixture.invalid/p.png) [clique](https://fixture.invalid) **ênfase** \\| &lt;b&gt;';
+        $input = lesson(['titulo' => $fixture]);
+        $input['blocos'][0]['titulo'] = $fixture;
+        $input['blocos'][0]['referencia'] = $fixture;
+        $input['blocos'][0]['descricao'] = $fixture;
+        $plan = Planner::build($input);
+        foreach (['markdown' => Planner::markdown($plan), 'student' => Planner::studentHandout($plan)] as $format => $output) {
+            truth(!str_contains($output, '![foto]('), 'Imagem ativa em ' . $format);
+            truth(!str_contains($output, '[clique]('), 'Link ativo em ' . $format);
+            truth(str_contains($output, '\!\[foto\]\('), 'Imagem não neutralizada');
+            truth(str_contains($output, '\*\*ênfase\*\*'), 'Formatação não neutralizada');
+            truth(str_contains($output, str_repeat(chr(92), 3) . '|'), 'Barra e pipe não escapados');
+            truth(str_contains($output, '&amp;lt;b&amp;gt;'), 'Entidade de entrada alterada');
+            [$code, $cli, $error] = runCli(['-', '--format=' . $format], json_encode($input, JSON_THROW_ON_ERROR));
+            same(0, $code, $error);
+            same($output, $cli);
+        }
+    },
+    'markdown standalone descriptions preserve literal list and heading markers' => function (): void {
+        foreach (['# Heading' => '\# Heading', '---' => '\---', '+ item' => '\+ item', '1. item' => '1\. item', '~~texto~~' => '\~\~texto\~\~'] as $raw => $expected) {
+            $input = lesson();
+            $input['blocos'][0]['descricao'] = $raw;
+            $plan = Planner::build($input);
+            same($raw, $plan['blocos'][0]['descricao']);
+            truth(str_contains(Planner::markdown($plan), "\n" . $expected . "\n"), 'Marcador não neutralizado');
+        }
+    },
     'student handout excludes private teacher notes' => function (): void {
         $text = Planner::studentHandout(Planner::build(lesson()));
         truth(str_contains($text, 'Fp 3:7-9'), 'Referência ausente');

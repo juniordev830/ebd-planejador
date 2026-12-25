@@ -421,7 +421,18 @@ final class Planner
 
     private static function markdownText(string $value): string
     {
-        $value = htmlspecialchars($value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
-        return str_replace(['|', "\r", "\n"], ['\\|', ' ', ' '], $value);
+        // User fields are literal text, not Markdown templates.
+        $value = htmlspecialchars(str_replace(["\r", "\n", "\t"], ' ', $value), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', true);
+        $escape = [];
+        foreach (['\\', chr(96), '*', '_', '[', ']', '(', ')', '{', '}', '#', '!', '|', '~'] as $marker) {
+            $escape[$marker] = '\\' . $marker;
+        }
+        $value = strtr($value, $escape);
+        // Prevent standalone descriptions from becoming thematic breaks or list items.
+        if (preg_match('/^(?:[-+]|[0-9]{1,9}\\.)/', $value, $match)) {
+            $prefix = $match[0];
+            $value = substr($prefix, 0, -1) . '\\' . substr($prefix, -1) . substr($value, strlen($prefix));
+        }
+        return $value;
     }
 }

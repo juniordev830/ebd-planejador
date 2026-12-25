@@ -33,6 +33,17 @@ foreach (['markdown','csv','aluno'] as $format) {
     $expected = match ($format) { 'csv'=>Planner::csv(Planner::build($lesson)), 'aluno'=>Planner::studentHandout(Planner::build($lesson)), default=>Planner::markdown(Planner::build($lesson)) };
     http('POST','/api/aulas/planejar?formato='.$format,200,$body,fn ($r) => $r->getContent() === $expected && $r->headers->get('X-Content-Type-Options') === 'nosniff');
 }
+$literalLesson = $lesson;
+$literalLesson['titulo'] = '![imagem](https://fixture.invalid/p.png)';
+$literalLesson['blocos'][0]['titulo'] = '[clique](https://fixture.invalid)';
+foreach (['markdown', 'aluno'] as $format) {
+    http('POST', '/api/aulas/planejar?formato='.$format, 200,
+        json_encode($literalLesson, JSON_THROW_ON_ERROR),
+        fn ($r) => str_contains($r->getContent(), '\!\[imagem\]\(')
+            && str_contains($r->getContent(), '\[clique\]\(')
+            && !str_contains($r->getContent(), '![imagem](')
+            && !str_contains($r->getContent(), '[clique]('));
+}
 http('POST','/api/aulas/planejar?formato[]=csv',422,$body);
 http('POST','/api/aulas/planejar?formato=html',422,$body);
 http('POST','/api/aulas/planejar',415,$body,null,['CONTENT_TYPE'=>'text/plain']);
