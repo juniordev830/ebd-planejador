@@ -12,23 +12,7 @@ use Ebd\BibleData;
 /** Convert a JSON lesson without treating numeric-keyed objects as lists. */
 function plannerJsonLesson(stdClass $lesson): array
 {
-    $fields = (array) $lesson;
-    if (!isset($fields['blocos'])) {
-        return $fields;
-    }
-    if (!is_array($fields['blocos'])) {
-        throw new InvalidArgumentException('blocos deve ser uma lista JSON');
-    }
-    foreach ($fields['blocos'] as $index => $block) {
-        if (!$block instanceof stdClass) {
-            throw new InvalidArgumentException("blocos[$index] deve ser um objeto JSON");
-        }
-        if (isset($block->materiais) && !is_array($block->materiais)) {
-            throw new InvalidArgumentException("blocos[$index].materiais deve ser lista JSON");
-        }
-        $fields['blocos'][$index] = (array) $block;
-    }
-    return $fields;
+    return Planner::jsonLesson($lesson);
 }
 
 /**
