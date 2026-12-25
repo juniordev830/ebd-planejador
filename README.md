@@ -116,7 +116,7 @@ A validação rejeita aulas que ultrapassem o horário disponível ou a meia-noi
 ## Saídas
 
 - **JSON:** dados estruturados, horários absolutos e relativos, contagem de minutos por tipo, referências, materiais e alertas de planejamento.
-- **Markdown:** roteiro do professor, com tabela de horários, orientações, checklist e alertas.
+- **Markdown:** roteiro do professor, com tabela de horários, orientações, checklist e alertas. Campos textuais também são exportados como texto literal: imagens e links explícitos fornecidos no JSON não viram sintaxe Markdown ativa. O mesmo vale para o roteiro do aluno. Renderizadores podem criar links automáticos a partir de URLs visíveis; não use dados privados nesses campos quando compartilhar a saída.
 - **Student:** resumo para alunos com objetivo, etapas e referências; omite as notas internas e os materiais de preparação.
 - **CSV:** tabela de horários compatível com planilhas; campos iniciados por caracteres de fórmula, inclusive após BOM e variantes de largura inteira, são neutralizados. Importadores podem variar: importe campos não confiáveis como texto.
 
