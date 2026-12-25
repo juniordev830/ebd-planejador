@@ -132,7 +132,7 @@ function plannerCli(array $arguments): int
             ($series ? Planner::series($input) : Planner::build($input));
         $passages = null;
         if ($bibleDirectory !== null) {
-            $passages = BibleData::forLesson($plan, $bibleDirectory, $translation);
+            $passages = BibleData::forLesson($plan, $bibleDirectory, $translation, $format === 'student');
             $plan['textos_biblicos'] = $passages;
         }
         $output = match ($format) {

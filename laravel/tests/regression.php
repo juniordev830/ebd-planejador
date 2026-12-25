@@ -44,6 +44,14 @@ foreach (['markdown', 'aluno'] as $format) {
             && !str_contains($r->getContent(), '![imagem](')
             && !str_contains($r->getContent(), '[clique]('));
 }
+$intervalLesson = $lesson;
+$intervalLesson['blocos'][0]['tipo'] = 'intervalo';
+$intervalLesson['blocos'][0]['referencia'] = 'Referência reservada fictícia';
+$intervalBody = json_encode($intervalLesson, JSON_THROW_ON_ERROR);
+http('POST','/api/aulas/planejar?formato=aluno',200,$intervalBody,
+    fn ($r) => !str_contains($r->getContent(), 'Referência reservada fictícia'));
+http('POST','/api/aulas/planejar?formato=markdown',200,$intervalBody,
+    fn ($r) => str_contains($r->getContent(), 'Referência reservada fictícia'));
 http('POST','/api/aulas/planejar?formato[]=csv',422,$body);
 http('POST','/api/aulas/planejar?formato=html',422,$body);
 http('POST','/api/aulas/planejar',415,$body,null,['CONTENT_TYPE'=>'text/plain']);

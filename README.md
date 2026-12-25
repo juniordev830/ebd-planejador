@@ -27,7 +27,8 @@ flowchart TD
     C -->|"resume séries com"| E
     E -->|"reutiliza"| D
     B -->|"busca passagens em"| F
-    D -->|"formata"| G
+    D -->|"formata; aluno exclui intervalos"| G
+    F -->|"enriquece com referências visíveis na CLI"| G
     E -->|"gera resumo JSON"| G
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
@@ -117,7 +118,7 @@ A validação rejeita aulas que ultrapassem o horário disponível ou a meia-noi
 
 - **JSON:** dados estruturados, horários absolutos e relativos, contagem de minutos por tipo, referências, materiais e alertas de planejamento.
 - **Markdown:** roteiro do professor, com tabela de horários, orientações, checklist e alertas. Campos textuais também são exportados como texto literal: imagens e links explícitos fornecidos no JSON não viram sintaxe Markdown ativa. O mesmo vale para o roteiro do aluno. Renderizadores podem criar links automáticos a partir de URLs visíveis; não use dados privados nesses campos quando compartilhar a saída.
-- **Student:** resumo para alunos com objetivo, etapas e referências; omite as notas internas e os materiais de preparação.
+- **Student:** resumo para alunos com objetivo, etapas e referências; omite as notas internas, os materiais de preparação e as referências exclusivas de intervalos (inclusive na consulta bíblica opcional). Referências compartilhadas com etapas visíveis permanecem.
 - **CSV:** tabela de horários compatível com planilhas; campos iniciados por caracteres de fórmula, inclusive após BOM e variantes de largura inteira, são neutralizados. Importadores podem variar: importe campos não confiáveis como texto.
 
 A função pura `Ebd\Planner::build()` pode ser chamada em outros sistemas PHP sem depender da CLI. `Ebd\Planner::series()` consolida até 52 aulas. Nenhuma exportação executa código recebido nos dados.
