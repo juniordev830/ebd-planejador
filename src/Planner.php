@@ -16,6 +16,28 @@ final class Planner
     private const MAX_BLOCKS = 80;
     private const MAX_DURATION = 480;
 
+    /** Preserve JSON object/list distinctions at the transport boundary. */
+    public static function jsonLesson(\stdClass $lesson): array
+    {
+        $fields = (array) $lesson;
+        if (!isset($fields['blocos'])) {
+            return $fields;
+        }
+        if (!is_array($fields['blocos'])) {
+            throw new \InvalidArgumentException('blocos deve ser uma lista JSON');
+        }
+        foreach ($fields['blocos'] as $index => $block) {
+            if (!$block instanceof \stdClass) {
+                throw new \InvalidArgumentException("blocos[$index] deve ser um objeto JSON");
+            }
+            if (isset($block->materiais) && !is_array($block->materiais)) {
+                throw new \InvalidArgumentException("blocos[$index].materiais deve ser lista JSON");
+            }
+            $fields['blocos'][$index] = (array) $block;
+        }
+        return $fields;
+    }
+
     /** @param array<string,mixed> $lesson */
     public static function build(array $lesson): array
     {
@@ -298,7 +320,7 @@ final class Planner
 
     private static function safeCell(string $value): string
     {
-        return preg_match('/^[\s\x00-\x1F]*[=+@\-]/u', $value) === 1 ? "'" . $value : $value;
+        return preg_match('/^[\s\x00-\x1F\x{FEFF}]*[=+@\-＝＋＠－]/u', $value) === 1 ? "'" . $value : $value;
     }
 
     private static function assertPlan(array $plan): void
@@ -313,12 +335,15 @@ final class Planner
         if (!is_string($value) || trim($value) === '') {
             throw new \InvalidArgumentException("$field deve ser texto não vazio");
         }
-        $value = trim($value);
-        if (strlen($value) > $max * 4 || preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F]/', $value)) {
-            throw new \InvalidArgumentException("$field contém texto inválido ou muito longo");
-        }
         if (!preg_match('//u', $value)) {
             throw new \InvalidArgumentException("$field deve ser UTF-8");
+        }
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x{009F}]/u', $value)) {
+            throw new \InvalidArgumentException("$field contém texto inválido ou muito longo");
+        }
+        $value = trim($value);
+        if (strlen($value) > $max * 4) {
+            throw new \InvalidArgumentException("$field contém texto inválido ou muito longo");
         }
         $characters = function_exists('mb_strlen')
             ? mb_strlen($value, 'UTF-8')

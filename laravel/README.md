@@ -48,3 +48,5 @@ O bootstrap mínimo usa um executor HTTP independente; `composer test` é o coma
 O Composer resolve as dependências com `config.platform.php=8.3.0` para manter o lock instalável em PHP 8.3 e 8.4. Não use `--ignore-platform-reqs` para contornar incompatibilidades.
 
 Em `/api/series/resumo`, `aulas` deve ser uma lista JSON de objetos. Objetos com chaves numéricas não substituem listas; o formato inválido retorna HTTP 422.
+
+A aula única e cada aula de uma série usam a mesma validação de formas JSON da CLI: `blocos` deve ser lista de objetos, e `materiais`, quando não nulo, deve ser lista. Chaves numéricas em objetos não substituem listas; o erro retorna 422.

@@ -15,3 +15,6 @@ node_modules/
 
 # Base bíblica opcional importada (dados externos; nunca versionar aqui).
 /data/bible-data/
+
+dist/
+__pycache__/

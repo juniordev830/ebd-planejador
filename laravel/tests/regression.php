@@ -43,6 +43,17 @@ http('POST','/api/series/resumo',422,'{"aulas":[]}');
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>(object)[0=>$lesson]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>[[]]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',413,str_repeat(' ',262145));
+// JSON objects with numeric keys must never be confused with arrays.
+foreach (['blocos', 'materiais'] as $field) {
+    $invalid = $lesson;
+    if ($field === 'blocos') {
+        $invalid['blocos'] = (object)$invalid['blocos'];
+    } else {
+        $invalid['blocos'][0]['materiais'] = (object)['Material fictício'];
+    }
+    http('POST','/api/aulas/planejar',422,json_encode($invalid, JSON_THROW_ON_ERROR));
+    http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$invalid]], JSON_THROW_ON_ERROR));
+}
 $probe = '/api/aulas/planejar'; $probeStatus = 405;
 // GET method rejection does not run route middleware. Probe the POST route below.
 Cache::store('array')->flush();

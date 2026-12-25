@@ -230,7 +230,23 @@ $tests = [
         rejects(fn () => Planner::build(lesson(['titulo' => "\xFF"])), 'UTF-8');
         rejects(fn () => Planner::build(lesson(['titulo' => "A\x00B"])), 'inválido');
     },
-    'series summarizes multiple lessons' => function (): void {
+    'rejects internal C1 and DEL controls and preserves ordinary Unicode' => function (): void {
+        foreach (["A\u{009B}B", "A\x7FB", "A\u{0085}B", "\x00A"] as $title) {
+            rejects(fn () => Planner::build(lesson(['titulo' => $title])), 'inválido');
+        }
+        same('Aula 🚲', Planner::build(lesson(['titulo' => 'Aula 🚲']))['aula']['titulo']);
+    },
+    'neutralizes BOM and fullwidth formula prefixes in CSV' => function (): void {
+        $prefix = "\u{FEFF} ＝1+1";
+        $plan = Planner::build(lesson(['blocos' => [
+            ['titulo' => $prefix, 'minutos' => 10, 'referencia' => '＋2'],
+        ]]));
+        truth(str_contains(Planner::csv($plan), "'" . $prefix), 'BOM não neutralizado');
+        truth(str_contains(Planner::csv($plan), "'＋2"), 'Marcador fullwidth não neutralizado');
+        $series = Planner::series([lesson(['titulo' => $prefix])]);
+        truth(str_contains(Planner::seriesCsv($series), "'" . $prefix), 'CSV série não neutralizado');
+    },
+    'series summarizes multiple lessons'  => function (): void {
         $course = Planner::series([
             lesson(),
             lesson(['data' => '2026-11-15', 'titulo' => 'Aula 2']),

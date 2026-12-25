@@ -2,7 +2,7 @@
 
 **Navegação** · [Requisitos](#requisitos) · [Uso rápido](#uso-rápido) · [Diagnóstico de uma série de aulas](#diagnóstico-de-uma-série-de-aulas) · [Código e estudo](docs/ENGENHARIA_REVERSA.md)
 
-Ferramenta local e sem dependências externas para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
+Versão **0.1.0** — ferramenta local e sem dependências externas (CLI) para organizar aulas de Escola Bíblica Dominical, distribuir minutos, preparar materiais e exportar roteiros. **Não baixa nem reproduz conteúdo licenciado de revistas.** Os exemplos são autorais.
 
 ## Mapa da arquitetura
 
@@ -16,7 +16,7 @@ flowchart TD
     A("JSON da aula ou série<br/>examples/aula.json")
     B("CLI principal<br/>planner.php")
     C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
-    D("Plano e cronograma<br/>src/Planner.php")
+    D("Forma JSON, plano e cronograma<br/>src/Planner.php")
     E("Diagnóstico de séries<br/>src/SeriesInsights.php")
     F("Base bíblica local opcional<br/>src/BibleData.php")
     G("JSON, Markdown ou CSV<br/>saídas")
@@ -37,7 +37,7 @@ flowchart TD
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
-Na [API Laravel](laravel/README.md), `POST /api/series/resumo` exige uma lista JSON de objetos no campo `aulas`. Objetos com índices numéricos, listas de listas e outras estruturas inválidas retornam HTTP 422.
+Na [API Laravel](laravel/README.md), `POST /api/series/resumo` exige uma lista JSON de objetos no campo `aulas`. A CLI e a API compartilham a validação de listas de blocos e materiais; objetos com índices numéricos e outras estruturas inválidas retornam HTTP 422 na API.
 
 ## Requisitos
 
@@ -118,7 +118,7 @@ A validação rejeita aulas que ultrapassem o horário disponível ou a meia-noi
 - **JSON:** dados estruturados, horários absolutos e relativos, contagem de minutos por tipo, referências, materiais e alertas de planejamento.
 - **Markdown:** roteiro do professor, com tabela de horários, orientações, checklist e alertas.
 - **Student:** resumo para alunos com objetivo, etapas e referências; omite as notas internas e os materiais de preparação.
-- **CSV:** tabela de horários compatível com planilhas; campos iniciados por caracteres de fórmula são neutralizados.
+- **CSV:** tabela de horários compatível com planilhas; campos iniciados por caracteres de fórmula, inclusive após BOM e variantes de largura inteira, são neutralizados. Importadores podem variar: importe campos não confiáveis como texto.
 
 A função pura `Ebd\Planner::build()` pode ser chamada em outros sistemas PHP sem depender da CLI. `Ebd\Planner::series()` consolida até 52 aulas. Nenhuma exportação executa código recebido nos dados.
 
@@ -134,7 +134,7 @@ php tests/test_planner.php
 php tests/test_insights.php
 ```
 
-A suíte inclui 26 cenários de domínio, entrada inválida, exportações, segurança de CSV e CLI, além do teste original. O GitHub Actions executa a mesma verificação em pushes e PRs.
+A suíte inclui 38 cenários de domínio, entrada inválida, exportações, segurança de CSV e CLI, além do teste original. O GitHub Actions executa a mesma verificação em pushes e PRs.
 
 ## Organização
 
@@ -197,4 +197,34 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Integração Laravel 13
 
-Planejamento, materiais para alunos e resumo de séries de aulas. [Instalação, endpoints, autenticação e testes](laravel/README.md). A disponibilidade na branch principal depende da aprovação do PR desta integração.
+Planejamento, materiais para alunos e resumo de séries de aulas. [Instalação, endpoints, autenticação e testes](laravel/README.md). A API está disponível neste código-fonte; não é serviço publicado.
+
+## Pacote fonte e desempenho local
+
+Com PHP 8.3+ e Python 3:
+
+```sh
+python3 tools/package_source.py
+python3 tools/verify_source.py
+php tools/benchmark.php
+```
+
+O ZIP contém somente uma lista explícita de fontes, documentação, exemplos
+autorais, testes e o lock Composer da API opcional. Não inclui dependências
+instaladas, corpus bíblico, segredos ou aulas pessoais. O verificador compara
+duas gerações idênticas e repete as suítes da CLI e a consulta de exemplo
+após extração independente; a API é validada separadamente pelo CI com o
+lock. Destinos existentes não são sobrescritos. Para reverter, use uma
+cópia do commit anterior, preservando os arquivos de aula originais.
+Veja [o histórico](CHANGELOG.md).
+
+Medição local em Linux/PHP 8.4.27, uma rodada de aquecimento e mediana
+de três medições do diagnóstico em memória, dados fictícios: 1, 10 e 52
+aulas com 80 blocos cada, respectivamente 0,116 / 1,241 / 7,452 ms.
+Não inclui leitura, exportação, rede ou Laravel; não representa SLA.
+
+A licença autoral não está definida. O pacote é para validação privada do
+mantenedor, sem autorização documentada de redistribuição comercial.
+A base bíblica opcional não foi incluída nem acessada. A API local não
+oferece autenticação, autorização, TLS ou isolamento entre usuários; não
+exponha o servidor sem resolver esses requisitos.
