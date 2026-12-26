@@ -13,7 +13,7 @@ Aplicação funcional em **PHP 8.3+**, sem Composer, banco de dados ou framework
 | Interface legada | `main.php` | Planejamento simples compatível |
 | Interface principal | `planner.php` | Importação de aulas em JSON e exportação |
 | Domínio | `src/Planner.php` | Validação, cronograma, resumos e relatórios |
-| Séries | `src/SeriesInsights.php` | Consolidação e análise de calendário |
+| Séries | `src/SeriesInsights.php` | Consolidação, calendário civil ISO, carga planejada/livre por semana |
 | Adaptador externo | `src/BibleData.php` | Leitura de um corpus local sem rede |
 | Testes | `tests/` | Casos de domínio, CLI e integração |
 | Dados opcionais | `data/bible-data/` | Checkout local da base importada, ignorado pelo Git |
@@ -33,4 +33,4 @@ Separar o parser de referências por idiomas; considerar um índice de livros e 
 
 ## API Laravel complementar
 
-Planejamento, materiais para alunos e resumo de séries de aulas. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Novas alterações estão em branch própria e dependem de aprovação antes de merge.
+Planejamento, materiais para alunos e resumo de séries de aulas. A agregação semanal e o intervalo entre aulas usam datas civis em UTC apenas para aritmética de calendário; não convertem horário de aula nem dependem do fuso do servidor. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Novas alterações estão em branch própria e dependem de aprovação antes de merge.

@@ -28,7 +28,7 @@ Copie `.env.example` para `.env` somente em instalação nova. Não versione ess
 | POST | `/api/aulas/planejar?formato=csv` | Cronograma CSV com proteção de fórmulas |
 | POST | `/api/series/resumo` | `{"aulas":[...]}`; resumo de 1 a 52 aulas |
 
-`LessonController` chama `Ebd\Planner` e `Ebd\SeriesInsights`, preservando regras de datas, duração, tipos, materiais e referências. Entradas JSON têm limite de 256 KiB; datas duplicadas e séries vazias são rejeitadas. Nenhuma aula é gravada no servidor.
+`LessonController` chama `Ebd\Planner` e `Ebd\SeriesInsights`, preservando regras de datas, duração, tipos, materiais e referências. Entradas JSON têm limite de 256 KiB; datas duplicadas e séries vazias são rejeitadas. Nenhuma aula é gravada no servidor. O resumo mantém `minutos_por_semana` e acrescenta `planejamento_por_semana`: quantidade de aulas, minutos totais, planejados e livres por semana ISO. Aulas sem data ficam apenas nos totais gerais; cálculos civis independem do fuso do servidor.
 
 Exemplo: `curl -H 'Content-Type: application/json' --data-binary @../examples/aula-completa.json http://127.0.0.1:8000/api/aulas/planejar`.
 

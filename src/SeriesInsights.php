@@ -24,16 +24,29 @@ final class SeriesInsights
         $missingConclusion = [];
         $warningsByLesson = [];
         $minutesByWeek = [];
+        $planningByWeek = [];
         $datedLessons = [];
+        // Treat dates as civil calendar values, not instants in the host timezone.
+        $civilZone = new \DateTimeZone('UTC');
 
         foreach ($series['aulas'] as $index => $plan) {
             $number = $index + 1;
             $summary = $plan['resumo'];
             $date = $plan['aula']['data'];
             if ($date !== null) {
-                $calendarDay = new \DateTimeImmutable($date);
+                $calendarDay = new \DateTimeImmutable($date, $civilZone);
                 $weekKey = $calendarDay->format('o') . '-W' . $calendarDay->format('W');
                 $minutesByWeek[$weekKey] = ($minutesByWeek[$weekKey] ?? 0) + $plan['aula']['duracao'];
+                $planningByWeek[$weekKey] ??= [
+                    'aulas' => 0,
+                    'minutos_totais' => 0,
+                    'minutos_planejados' => 0,
+                    'minutos_livres' => 0,
+                ];
+                $planningByWeek[$weekKey]['aulas']++;
+                $planningByWeek[$weekKey]['minutos_totais'] += $plan['aula']['duracao'];
+                $planningByWeek[$weekKey]['minutos_planejados'] += $summary['minutos_planejados'];
+                $planningByWeek[$weekKey]['minutos_livres'] += $summary['minutos_livres'];
                 $datedLessons[] = ['aula' => $number, 'data' => $date];
             }
             $planned += $summary['minutos_planejados'];
@@ -72,13 +85,14 @@ final class SeriesInsights
         usort($datedLessons, static fn (array $a, array $b): int =>
             strcmp($a['data'], $b['data']));
         ksort($minutesByWeek);
+        ksort($planningByWeek);
         $intervals = [];
         $longGaps = [];
         for ($i = 1, $total = count($datedLessons); $i < $total; $i++) {
             $previous = $datedLessons[$i - 1];
             $current = $datedLessons[$i];
-            $days = (new \DateTimeImmutable($previous['data']))
-                ->diff(new \DateTimeImmutable($current['data']))->days;
+            $days = (new \DateTimeImmutable($previous['data'], $civilZone))
+                ->diff(new \DateTimeImmutable($current['data'], $civilZone))->days;
             $gap = [
                 'aula_anterior' => $previous['aula'],
                 'aula_seguinte' => $current['aula'],
@@ -92,6 +106,7 @@ final class SeriesInsights
 
         return [
             'minutos_por_semana' => $minutesByWeek,
+            'planejamento_por_semana' => $planningByWeek,
             'intervalos_entre_aulas' => $intervals,
             'pausas_acima_14_dias' => $longGaps,
             'quantidade_aulas' => $series['resumo']['quantidade'],
