@@ -1,6 +1,7 @@
 # Histórico
 
 ## Não lançado
+- O diagnóstico de séries detalha aulas, minutos reservados, planejados e livres por semana ISO. Intervalos de datas civis independem do fuso do ambiente.
 - O roteiro do aluno omite referências exclusivas de intervalos, inclusive na consulta bíblica local.
 
 ## 0.1.0

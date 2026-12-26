@@ -40,6 +40,10 @@ $report = SeriesInsights::summarize($lessons);
 assertThat($report['quantidade_aulas'] === 2, 'contagem de aulas');
 assertThat($report['minutos_por_semana'] === ['2026-W45' => 50, '2026-W46' => 45],
     'carga semanal distribuída pelo calendário ISO');
+assertThat(($report['planejamento_por_semana'] ?? null) === [
+    '2026-W45' => ['aulas' => 1, 'minutos_totais' => 50, 'minutos_planejados' => 50, 'minutos_livres' => 0],
+    '2026-W46' => ['aulas' => 1, 'minutos_totais' => 45, 'minutos_planejados' => 30, 'minutos_livres' => 15],
+], 'planejamento semanal distingue carga reservada e tempo livre');
 assertThat($report['intervalos_entre_aulas'] === [
     ['aula_anterior' => 1, 'aula_seguinte' => 2, 'dias' => 7]
 ], 'intervalo semanal regular');
@@ -82,6 +86,31 @@ try {
     assertThat(str_contains($expected->getMessage(), 'repetida'), 'validação de datas');
 }
 
+// Civil dates are independent of host timezone and skipped local dates.
+$timezone = date_default_timezone_get();
+try {
+    date_default_timezone_set('Pacific/Apia');
+    $civilA = $lessons[0];
+    $civilB = $lessons[1];
+    $civilA['data'] = '2011-12-30';
+    $civilB['data'] = '2011-12-31';
+    $civil = SeriesInsights::summarize([$civilA, $civilB]);
+    assertThat($civil['intervalos_entre_aulas'][0]['dias'] === 1,
+        'datas civis consecutivas mesmo quando fuso local omite um dia');
+} finally {
+    date_default_timezone_set($timezone);
+}
+
+$sameWeek = $lessons[1];
+$sameWeek['data'] = '2026-11-07';
+$weekly = SeriesInsights::summarize([$lessons[0], $sameWeek, $undated]);
+assertThat($weekly['planejamento_por_semana'] === [
+    '2026-W45' => ['aulas' => 2, 'minutos_totais' => 95, 'minutos_planejados' => 80, 'minutos_livres' => 15],
+], 'semana soma aulas fora da ordem e exclui aula sem data');
+assertThat($weekly['minutos_totais'] === 145 && $weekly['quantidade_aulas'] === 3,
+    'aula sem data continua nos totais gerais');
+assertThat($reportWithoutDate['planejamento_por_semana'] === [], 'sem semana fictícia');
+
 $temp = tempnam(sys_get_temp_dir(), 'ebd-series-');
 if ($temp === false) {
     throw new RuntimeException('Não foi possível criar arquivo de testes');
@@ -101,6 +130,7 @@ try {
     assertThat($exit === 0, 'CLI: ' . $error);
     $decoded = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
     assertThat($decoded['minutos_livres'] === 15, 'relatório JSON via CLI');
+    assertThat($decoded['planejamento_por_semana'] === $report['planejamento_por_semana'], 'carga semanal via CLI');
 
     $invalid = proc_open(
         [PHP_BINARY, dirname(__DIR__) . '/planner.php', $temp, '--insights'],

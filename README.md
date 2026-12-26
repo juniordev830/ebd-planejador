@@ -17,7 +17,7 @@ flowchart TD
     B("CLI principal<br/>planner.php")
     C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
     D("Forma JSON, plano e cronograma<br/>src/Planner.php")
-    E("Diagnóstico de séries<br/>src/SeriesInsights.php")
+    E("Diagnóstico e carga semanal ISO<br/>src/SeriesInsights.php")
     F("Base bíblica local opcional<br/>src/BibleData.php")
     G("JSON, Markdown ou CSV<br/>saídas")
     A -->|"alimenta"| B
@@ -103,6 +103,15 @@ Use `--series --insights` para um relatório JSON consolidado com duração tota
 ```sh
 php planner.php examples/serie.json --series --insights
 ```
+
+O resumo contém `minutos_por_semana` (duração reservada, como antes) e
+`planejamento_por_semana`, com quantidade de aulas, minutos totais,
+minutos já distribuídos entre os blocos (inclusive intervalos) e minutos
+livres por semana ISO. Aulas sem data entram nos totais gerais, mas não são
+atribuídas a uma semana. Semanas e distâncias entre datas civis não dependem
+do fuso horário configurado no computador. O campo novo permite identificar
+semanas que ainda precisam de preparação sem confundir tempo livre com aula
+não agendada.
 
 A análise reutiliza a validação de cada aula e rejeita datas duplicadas. Não interpreta textos bíblicos nem acessa conteúdo de editoras. O resultado serve ao professor para revisar o planejamento; a ausência de aplicação ou conclusão é um **sinal de revisão**, não uma avaliação pedagógica automática.
 

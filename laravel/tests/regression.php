@@ -57,6 +57,27 @@ http('POST','/api/aulas/planejar?formato=html',422,$body);
 http('POST','/api/aulas/planejar',415,$body,null,['CONTENT_TYPE'=>'text/plain']);
 http('POST','/api/aulas/planejar',422,'[]');
 http('POST','/api/series/resumo',200,json_encode(['aulas'=>[$lesson]], JSON_THROW_ON_ERROR),fn ($r) => payload($r) === SeriesInsights::summarize([$lesson]));
+$civilA = $lesson;
+$civilA['data'] = '2011-12-30';
+$civilB = $lesson;
+$civilB['data'] = '2011-12-31';
+$timezone = date_default_timezone_get();
+try {
+    date_default_timezone_set('Pacific/Apia');
+    http('POST','/api/series/resumo',200,json_encode(['aulas'=>[$civilA,$civilB]], JSON_THROW_ON_ERROR),
+        function ($r) use ($lesson) {
+            $report = payload($r);
+            $planned = array_sum(array_column($lesson['blocos'], 'minutos'));
+            return $report['intervalos_entre_aulas'][0]['dias'] === 1
+                && $report['planejamento_por_semana']['2011-W52'] === [
+                    'aulas' => 2, 'minutos_totais' => 2 * $lesson['duracao'],
+                    'minutos_planejados' => 2 * $planned,
+                    'minutos_livres' => 2 * ($lesson['duracao'] - $planned),
+                ];
+        });
+} finally {
+    date_default_timezone_set($timezone);
+}
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$lesson,$lesson]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',422,'{"aulas":[]}');
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>(object)[0=>$lesson]], JSON_THROW_ON_ERROR));
