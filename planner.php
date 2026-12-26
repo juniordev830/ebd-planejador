@@ -25,7 +25,7 @@ function plannerJsonLesson(stdClass $lesson): array
  */
 function plannerCli(array $arguments): int
 {
-    $usage = "Uso: php planner.php arquivo.json|- [--format=json|markdown|student|csv] [--series] [--insights] [--biblia-dir=CAMINHO] [--traducao=ACF11]\n";
+    $usage = "Uso: php planner.php arquivo.json|- [--format=json|markdown|student|csv] [--series] [--insights] [--summary-only] [--biblia-dir=CAMINHO] [--traducao=ACF11]\n";
     if (count($arguments) < 2 || in_array($arguments[1], ['--help', '-h'], true)) {
         fwrite(STDERR, $usage);
         return count($arguments) > 1 ? 0 : 2;
@@ -35,6 +35,7 @@ function plannerCli(array $arguments): int
     $format = 'json';
     $series = false;
     $insights = false;
+    $summaryOnly = false;
     $bibleDirectory = null;
     $translation = 'ACF11';
     $translationProvided = false;
@@ -48,6 +49,8 @@ function plannerCli(array $arguments): int
         $seenOptions[$flag] = true;
         if ($option === '--insights') {
             $insights = true;
+        } elseif ($option === '--summary-only') {
+            $summaryOnly = true;
         } elseif ($option === '--series') {
             $series = true;
         } elseif (str_starts_with($option, '--biblia-dir=')) {
@@ -65,6 +68,10 @@ function plannerCli(array $arguments): int
 
     if (!in_array($format, ['json', 'markdown', 'student', 'csv'], true)) {
         fwrite(STDERR, "Formato inválido: $format\n");
+        return 2;
+    }
+    if ($summaryOnly && !$insights) {
+        fwrite(STDERR, "A opção --summary-only exige --insights e --series\n");
         return 2;
     }
     if ($insights && !$series) {
@@ -128,7 +135,7 @@ function plannerCli(array $arguments): int
             $input = plannerJsonLesson($decoded);
         }
 
-        $plan = $insights ? SeriesInsights::summarize($input) :
+        $plan = $insights ? SeriesInsights::summarize($input, $summaryOnly) :
             ($series ? Planner::series($input) : Planner::build($input));
         $passages = null;
         if ($bibleDirectory !== null) {

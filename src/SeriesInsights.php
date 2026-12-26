@@ -12,7 +12,7 @@ require_once __DIR__ . '/Planner.php';
 final class SeriesInsights
 {
     /** @param list<array<string,mixed>> $lessons */
-    public static function summarize(array $lessons): array
+    public static function summarize(array $lessons, bool $summaryOnly = false): array
     {
         $series = Planner::series($lessons);
         $byType = array_fill_keys(Planner::TYPES, 0);
@@ -104,7 +104,7 @@ final class SeriesInsights
             }
         }
 
-        return [
+        $report = [
             'minutos_por_semana' => $minutesByWeek,
             'planejamento_por_semana' => $planningByWeek,
             'intervalos_entre_aulas' => $intervals,
@@ -120,5 +120,17 @@ final class SeriesInsights
             'aulas_sem_conclusao' => $missingConclusion,
             'avisos_por_aula' => $warningsByLesson,
         ];
+        if ($summaryOnly) {
+            $aggregate = array_intersect_key($report, array_flip([
+                'quantidade_aulas', 'minutos_totais', 'minutos_planejados',
+                'minutos_livres', 'minutos_por_tipo',
+            ]));
+            return $aggregate + [
+                'quantidade_aulas_sem_aplicacao' => count($missingApplication),
+                'quantidade_aulas_sem_conclusao' => count($missingConclusion),
+                'quantidade_aulas_com_avisos' => count($warningsByLesson),
+            ];
+        }
+        return $report;
     }
 }
