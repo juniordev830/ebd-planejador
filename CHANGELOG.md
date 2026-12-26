@@ -1,6 +1,7 @@
 # Histórico
 
 ## Não lançado
+- Atualiza Carbon para 3.17.0 no lock da API Laravel, corrigindo os avisos GHSA-5cvh-686p-h46c e GHSA-3hfg-7jjg-93f8.
 - O diagnóstico de séries detalha aulas, minutos reservados, planejados e livres por semana ISO. Intervalos de datas civis independem do fuso do ambiente.
 - O roteiro do aluno omite referências exclusivas de intervalos, inclusive na consulta bíblica local.
 
