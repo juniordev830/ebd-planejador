@@ -111,6 +111,18 @@ assertThat($weekly['minutos_totais'] === 145 && $weekly['quantidade_aulas'] === 
     'aula sem data continua nos totais gerais');
 assertThat($reportWithoutDate['planejamento_por_semana'] === [], 'sem semana fictícia');
 
+$aggregate = SeriesInsights::summarize($lessons, true);
+assertThat($aggregate === [
+    'quantidade_aulas' => 2,
+    'minutos_totais' => 95,
+    'minutos_planejados' => 80,
+    'minutos_livres' => 15,
+    'minutos_por_tipo' => $report['minutos_por_tipo'],
+    'quantidade_aulas_sem_aplicacao' => 1,
+    'quantidade_aulas_sem_conclusao' => 1,
+    'quantidade_aulas_com_avisos' => 1,
+], 'aggregate contains only counts and durations, without identifying lesson fields');
+
 $temp = tempnam(sys_get_temp_dir(), 'ebd-series-');
 if ($temp === false) {
     throw new RuntimeException('Não foi possível criar arquivo de testes');
@@ -131,6 +143,29 @@ try {
     $decoded = json_decode($json, true, 64, JSON_THROW_ON_ERROR);
     assertThat($decoded['minutos_livres'] === 15, 'relatório JSON via CLI');
     assertThat($decoded['planejamento_por_semana'] === $report['planejamento_por_semana'], 'carga semanal via CLI');
+
+    $before = file_get_contents($temp);
+    $summaryProc = proc_open([...$command, '--summary-only'], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    assertThat(is_resource($summaryProc), 'start aggregate CLI');
+    $summaryJson = stream_get_contents($pipes[1]);
+    $summaryError = stream_get_contents($pipes[2]);
+    fclose($pipes[1]);
+    fclose($pipes[2]);
+    assertThat(proc_close($summaryProc) === 0 && $summaryError === '', 'aggregate CLI succeeds');
+    assertThat(json_decode($summaryJson, true, 64, JSON_THROW_ON_ERROR) === $aggregate,
+        'aggregate CLI exposes exactly the expected keys');
+    assertThat(file_get_contents($temp) === $before, 'aggregate preserves source bytes');
+    foreach ([['--summary-only'], ['--series', '--summary-only']] as $flags) {
+        $wrong = proc_open([PHP_BINARY, dirname(__DIR__) . '/planner.php', $temp, ...$flags],
+            [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+        assertThat(is_resource($wrong), 'start invalid aggregate CLI');
+        $wrongOut = stream_get_contents($pipes[1]);
+        $wrongError = stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        assertThat(proc_close($wrong) === 2 && $wrongOut === '' && str_contains($wrongError, '--insights'),
+            'aggregate requires insights');
+    }
 
     $invalid = proc_open(
         [PHP_BINARY, dirname(__DIR__) . '/planner.php', $temp, '--insights'],
