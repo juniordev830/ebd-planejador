@@ -14,7 +14,7 @@ A CLI [`planner.php`](planner.php) e a [API Laravel opcional](laravel/README.md)
 flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("JSON da aula ou série<br/>examples/aula.json")
-    B("CLI principal<br/>planner.php")
+    B("CLI principal e erros discretos<br/>planner.php")
     C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
     D("Forma JSON, plano e cronograma<br/>src/Planner.php")
     E("Diagnóstico, carga semanal ISO e totais<br/>src/SeriesInsights.php")
@@ -206,7 +206,7 @@ O relatório `--series --insights` agora inclui `minutos_por_semana` (semanas IS
 O comando `planner.php` aceita arquivos JSON de aula ou série de até 2 MB
 (2.000.000 bytes, incluindo o BOM UTF-8 opcional). A CLI lê no máximo um byte
 além desse limite para detectar arquivos maiores antes de decodificar o JSON.
-Opções repetidas, inclusive com valores diferentes, são rejeitadas com código 2.
+Opções repetidas, inclusive com valores diferentes, são rejeitadas com código 2. Argumentos desconhecidos e formatos inválidos produzem diagnósticos genéricos, sem reproduzir o valor informado nem inserir controles de terminal na saída de erro.
 
 ## Documentação de desenvolvimento
 

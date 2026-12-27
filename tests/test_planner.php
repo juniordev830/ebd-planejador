@@ -479,6 +479,29 @@ $tests = [
         same(0, $code);
         truth(is_array(json_decode($out, true, 32, JSON_THROW_ON_ERROR)), 'Relatório JSON inválido');
     },
+    'cli rejects malformed options without exposing private text or terminal controls' => function (): void {
+        $file = tempnam(sys_get_temp_dir(), 'ebd');
+        try {
+            $original = json_encode(lesson(), JSON_THROW_ON_ERROR);
+            file_put_contents($file, $original);
+            foreach ([
+                ["--PRIVATE-FIXTURE\033[2J=abc", 'Opção desconhecida'],
+                ["--format=PRIVATE-FIXTURE\033[2J", 'Formato inválido'],
+                ["--format=json", "--format=PRIVATE-FIXTURE\033[2J", 'Opção repetida'],
+            ] as $args) {
+                $expected = array_pop($args);
+                [$code, $out, $error] = runCli([$file, ...$args]);
+                same(2, $code);
+                same('', $out);
+                truth(str_contains($error, $expected), 'Diagnóstico ausente');
+                truth(!str_contains($error, 'PRIVATE-FIXTURE'), 'Diagnóstico expôs argumento reservado');
+                truth(!str_contains($error, "\033"), 'Diagnóstico expôs controle de terminal');
+            }
+            same($original, file_get_contents($file));
+        } finally {
+            unlink($file);
+        }
+    },
     'cli validates malformed input and options' => function (): void {
         $file = tempnam(sys_get_temp_dir(), 'ebd');
         try {
