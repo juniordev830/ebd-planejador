@@ -3,6 +3,7 @@ from hashlib import sha256
 import json
 from pathlib import Path
 from subprocess import run, check_output
+import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZipFile
 from package_source import FILES, build
@@ -19,6 +20,7 @@ with TemporaryDirectory() as directory:
         assert archive.testzip() is None
         assert archive.namelist() == sorted(FILES)
         archive.extractall(source)
+    run([sys.executable, "tools/test_package.py"], cwd=source, check=True)
     for args in (["main.php", "--self-test"], ["tests/test_planner.php"],
                  ["tests/test_insights.php"], ["tests/test_bible_data.php"]):
         run(["php", *args], cwd=source, check=True)

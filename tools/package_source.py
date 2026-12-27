@@ -1,5 +1,7 @@
 """Build a private deterministic source bundle (no Bible corpus or vendor)."""
 from argparse import ArgumentParser
+import os
+import stat
 from pathlib import Path
 from zipfile import ZIP_STORED, ZipFile, ZipInfo
 
@@ -51,23 +53,62 @@ FILES = (
     'tests/test_planner.php',
     'tools/benchmark.php',
     'tools/package_source.py',
+    'tools/test_package.py',
     'tools/verify_source.py',
 )
 
+MAX_SOURCE_BYTES = 2 * 1024 * 1024
+
+
+def fingerprint(info, *, mixed=False):
+    # Some Windows Python versions expose different ctime meanings for
+    # path and descriptor APIs. Keep ctime checks within each same API.
+    clock = info.st_ctime_ns
+    if mixed:
+        clock = getattr(info, "st_birthtime_ns", clock if os.name != "nt" else None)
+    return (info.st_dev, info.st_ino, info.st_nlink, info.st_size,
+            info.st_mtime_ns, clock)
+
+
+def read_member(path: Path) -> bytes:
+    before = path.lstat()
+    if (not stat.S_ISREG(before.st_mode) or before.st_nlink != 1
+            or path.resolve() != path):
+        raise ValueError("source must be a regular unlinked file")
+    flags = os.O_RDONLY | getattr(os, "O_BINARY", 0)
+    flags |= getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+    with os.fdopen(os.open(path, flags), "rb") as stream:
+        opened = os.fstat(stream.fileno())
+        if (not stat.S_ISREG(opened.st_mode)
+                or fingerprint(before, mixed=True) != fingerprint(opened, mixed=True)):
+            raise ValueError("source changed during collection")
+        if opened.st_size > MAX_SOURCE_BYTES:
+            raise ValueError("source exceeds 2 MiB")
+        data = stream.read(MAX_SOURCE_BYTES + 1)
+        if len(data) > MAX_SOURCE_BYTES:
+            raise ValueError("source exceeds 2 MiB")
+        after = os.fstat(stream.fileno())
+        current = path.lstat()
+        if (len(data) != opened.st_size or fingerprint(opened) != fingerprint(after)
+                or fingerprint(before) != fingerprint(current)
+                or fingerprint(after, mixed=True) != fingerprint(current, mixed=True)
+                or not stat.S_ISREG(current.st_mode) or path.resolve() != path):
+            raise ValueError("source changed during collection")
+        return data
+
+
 def build(output: Path):
-    assets = []
-    for name in FILES:
-        path = ROOT / name
-        if not path.is_file() or path.resolve() != path:
-            raise ValueError(f"expected regular source file: {name}")
-        assets.append((name, path.read_bytes()))
+    assets = [(name, read_member(ROOT / name)) for name in FILES]
     output.parent.mkdir(parents=True, exist_ok=True)
-    with ZipFile(output, "x", compression=ZIP_STORED) as archive:
-        for name, data in assets:
-            member = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
-            member.create_system = 3
-            member.external_attr = 0o100644 << 16
-            archive.writestr(member, data)
+    # Private from creation on POSIX; preserve exclusive destination behavior.
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0)
+    with os.fdopen(os.open(output, flags, 0o600), "wb") as stream:
+        with ZipFile(stream, "w", compression=ZIP_STORED) as archive:
+            for name, data in assets:
+                member = ZipInfo(name, (1980, 1, 1, 0, 0, 0))
+                member.create_system = 3
+                member.external_attr = 0o100644 << 16
+                archive.writestr(member, data)
 
 if __name__ == "__main__":
     parser = ArgumentParser(description=__doc__)

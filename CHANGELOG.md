@@ -1,6 +1,7 @@
 # Histórico
 
 ## Não lançado
+- Pacote fonte recusa arquivos vinculados, alterações detectadas e membros acima de 2 MiB; ZIP criado com acesso privado no POSIX.
 - Diagnósticos de opções e formatos inválidos não reproduzem o valor rejeitado.
 - Adiciona resumo de série somente com contagens e minutos, omitindo referências, materiais, títulos e datas individuais.
 - Atualiza Carbon para 3.17.0 no lock da API Laravel, corrigindo os avisos GHSA-5cvh-686p-h46c e GHSA-3hfg-7jjg-93f8.
