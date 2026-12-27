@@ -20,6 +20,9 @@ flowchart TD
     E("Diagnóstico, carga semanal ISO e totais<br/>src/SeriesInsights.php")
     F("Base bíblica local opcional<br/>src/BibleData.php")
     G("JSON, Markdown ou CSV<br/>saídas")
+    H("Fontes autorizadas<br/>tools/package_source.py")
+    I("ZIP fonte privado no POSIX")
+    H -->|"verifica e coleta"| I
     A -->|"alimenta"| B
     B -->|"planeja com"| D
     C -->|"planeja com"| D
@@ -33,8 +36,8 @@ flowchart TD
   end
   classDef card fill:#f1f3ff,stroke:#8b80ad,color:#222440
   classDef output fill:#e6f4ea,stroke:#82a993,color:#20362b
-  class A,B,C,D,E,F card
-  class G output
+  class A,B,C,D,E,F,H card
+  class G,I output
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
@@ -237,7 +240,13 @@ autorais, testes e o lock Composer da API opcional. Não inclui dependências
 instaladas, corpus bíblico, segredos ou aulas pessoais. O verificador compara
 duas gerações idênticas e repete as suítes da CLI e a consulta de exemplo
 após extração independente; a API é validada separadamente pelo CI com o
-lock. Destinos existentes não são sobrescritos. Para reverter, use uma
+lock. O empacotador recusa fontes vinculadas, não regulares, alterações
+detectadas durante a leitura e arquivos acima de 2 MiB, inclusive se crescerem
+durante a leitura. O ZIP é criado exclusivamente com acesso privado no POSIX
+(modo 0600 ou mais restritivo); permissões Windows dependem do ambiente.
+A comparação de metadados não garante snapshot atômico; use diretórios
+confiáveis e descarte um ZIP incompleto caso uma escrita falhe. Destinos
+existentes não são sobrescritos. Para reverter, use uma
 cópia do commit anterior, preservando os arquivos de aula originais.
 Veja [o histórico](CHANGELOG.md).
 
