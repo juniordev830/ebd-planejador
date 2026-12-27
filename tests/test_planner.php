@@ -564,6 +564,11 @@ $tests = [
         same(2, $code);
         same('', $out);
         truth(str_contains($error, 'Data repetida'), $error);
+        truth(!str_contains($error, '2026-11-08'), $error);
+        [$code, $out, $error] = runCli(['-', '--series', '--insights', '--summary-only'], $body);
+        same(2, $code);
+        same('', $out);
+        truth(str_contains($error, 'Data repetida') && !str_contains($error, '2026-11-08'), $error);
         [$code, $out, $error] = runCli(['-', '--series', '--insights', '--format=csv'], $body);
         same(2, $code);
         same('', $out);

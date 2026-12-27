@@ -155,7 +155,7 @@ final class Planner
             $date = $planned['aula']['data'];
             if ($date !== null) {
                 if (isset($dates[$date])) {
-                    throw new \InvalidArgumentException("Data repetida na série: $date");
+                    throw new \InvalidArgumentException("Data repetida na série (aula " . ($index + 1) . ")");
                 }
                 $dates[$date] = true;
             }

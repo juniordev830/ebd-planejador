@@ -27,8 +27,26 @@ Copie `.env.example` para `.env` somente em instalação nova. Não versione ess
 | POST | `/api/aulas/planejar?formato=aluno` | Material sem as descrições reservadas ao professor |
 | POST | `/api/aulas/planejar?formato=csv` | Cronograma CSV com proteção de fórmulas |
 | POST | `/api/series/resumo` | `{"aulas":[...]}`; resumo de 1 a 52 aulas |
+| POST | `/api/series/resumo?resumo=1` | Somente contagens e minutos; valida todas as aulas |
 
 `LessonController` chama `Ebd\Planner` e `Ebd\SeriesInsights`, preservando regras de datas, duração, tipos, materiais e referências. Entradas JSON têm limite de 256 KiB; datas duplicadas e séries vazias são rejeitadas. Nenhuma aula é gravada no servidor. O resumo mantém `minutos_por_semana` e acrescenta `planejamento_por_semana`: quantidade de aulas, minutos totais, planejados e livres por semana ISO. Aulas sem data ficam apenas nos totais gerais; cálculos civis independem do fuso do servidor.
+
+Cada rota aceita apenas seu seletor de consulta: `formato=json|markdown|csv|aluno`
+na primeira, `resumo=0|1` na segunda. O padrão completo continua disponível
+quando não há consulta (`json` e `0`). Nomes desconhecidos ou repetidos,
+valor não declarado, notação de array, escapes inválidos, segmentos extras e
+consultas acima de 4.096 bytes retornam 422 sem eco dos valores. A API
+valida a query original, não o mapa que o PHP pode normalizar.
+
+`resumo=1` reutiliza a projeção `--summary-only` da CLI: omite títulos,
+datas, referências, materiais, índices de aulas e avisos individuais,
+mas preserva totais e contagens. Uma entrada inválida não gera totais;
+a data repetida é reportada pelo número da aula, sem repetir a data.
+A projeção reduz a saída, não anonimiza a entrada: o corpo HTTP contém
+as aulas completas e mesmo as contagens podem revelar atividade.
+As respostas produzidas pelos endpoints incluem `Cache-Control: private, no-store`;
+isso não substitui isolamento do servidor, proteção do transporte nem
+revisão do que se compartilha.
 
 Exemplo: `curl -H 'Content-Type: application/json' --data-binary @../examples/aula-completa.json http://127.0.0.1:8000/api/aulas/planejar`.
 
@@ -41,7 +59,7 @@ Entradas inválidas retornam 422, formato não suportado 415 e corpos acima do l
 
 ## Verificação
 
-`composer test` executa smoke tests e regressões diretamente pelo kernel HTTP. As regressões cobrem casos válidos e inválidos, proteção de saída, limites, 429 e ausência das rotas de armazenamento. Exceções do executor encerram o processo com código 1. O workflow `Laravel API` instala dependências pelo lock, executa auditoria, lista rotas e roda os testes em PHP 8.3 e 8.4. A suíte original da raiz continua no workflow existente.
+`composer test` executa smoke tests e regressões diretamente pelo kernel HTTP. As regressões cobrem casos válidos e inválidos, proteção de saída, recusa de seletores ambíguos, projeção agregada e cabeçalho no-store, limites, 429 e ausência das rotas de armazenamento. Exceções do executor encerram o processo com código 1. O workflow `Laravel API` instala dependências pelo lock, executa auditoria, lista rotas e roda os testes em PHP 8.3 e 8.4. A suíte original da raiz continua no workflow existente.
 
 O bootstrap mínimo usa um executor HTTP independente; `composer test` é o comando de teste deste módulo. Não há PHPUnit nem comando `artisan test` instalado aqui.
 

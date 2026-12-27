@@ -6,14 +6,15 @@ Planejar aulas de Escola Bíblica Dominical com referências, cronograma, materi
 
 ## Estado atual
 
-Aplicação funcional em **PHP 8.3+**, sem Composer, banco de dados ou framework. A proposta antiga de Laravel e MariaDB não faz parte do código atual.
+CLI funcional em **PHP 8.3+**, sem Composer, banco de dados ou framework. A API complementar Laravel usa Composer, mas não depende de banco de dados.
 
 | Camada | Arquivo | Responsabilidade |
 | --- | --- | --- |
 | Interface legada | `main.php` | Planejamento simples compatível |
 | Interface principal | `planner.php` | Importação de aulas em JSON e exportação |
 | Domínio | `src/Planner.php` | Validação, cronograma, resumos e relatórios |
-| Séries | `src/SeriesInsights.php` | Consolidação, calendário civil ISO, carga planejada/livre por semana |
+| Séries | `src/SeriesInsights.php` | Consolidação completa ou agregada, calendário civil ISO, carga por semana |
+| API opcional | `laravel/app/Http/Controllers/LessonController.php` | Limites JSON, seletor explícito, saída no-store e reutilização do domínio |
 | Adaptador externo | `src/BibleData.php` | Leitura de um corpus local sem rede |
 | Testes | `tests/` | Casos de domínio, CLI e integração |
 | Dados opcionais | `data/bible-data/` | Checkout local da base importada, ignorado pelo Git |
@@ -33,4 +34,4 @@ Separar o parser de referências por idiomas; considerar um índice de livros e 
 
 ## API Laravel complementar
 
-Planejamento, materiais para alunos e resumo de séries de aulas. A agregação semanal e o intervalo entre aulas usam datas civis em UTC apenas para aritmética de calendário; não convertem horário de aula nem dependem do fuso do servidor. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Novas alterações estão em branch própria e dependem de aprovação antes de merge.
+Planejamento, materiais para alunos e resumo de séries de aulas. A agregação semanal e o intervalo entre aulas usam datas civis em UTC apenas para aritmética de calendário; não convertem horário de aula nem dependem do fuso do servidor. Consulte [a arquitetura e o contrato da API](laravel/README.md). O domínio e a interface original foram preservados. Os seletores de projeção são validados a partir da query original, recusando nomes desconhecidos e duplicatas. As respostas dos endpoints são no-store; `resumo=1` aplica a mesma projeção reduzida da CLI. A API não autentica usuários e se destina ao ambiente local confiável.
