@@ -15,7 +15,7 @@ flowchart TD
   subgraph MAPA["Fluxo do projeto"]
     A("JSON da aula ou série<br/>examples/aula.json")
     B("CLI principal e erros discretos<br/>planner.php")
-    C("API Laravel opcional<br/>laravel/app/Http/Controllers/LessonController.php")
+    C("API Laravel · seletores estritos e no-store<br/>laravel/app/Http/Controllers/LessonController.php")
     D("Forma JSON, plano e cronograma<br/>src/Planner.php")
     E("Diagnóstico, carga semanal ISO e totais<br/>src/SeriesInsights.php")
     F("Base bíblica local opcional<br/>src/BibleData.php")
@@ -27,7 +27,7 @@ flowchart TD
     B -->|"planeja com"| D
     C -->|"planeja com"| D
     B -->|"consulta diagnóstico em"| E
-    C -->|"resume séries com"| E
+    C -->|"resume séries completas ou agregadas"| E
     E -->|"reutiliza"| D
     B -->|"busca passagens em"| F
     D -->|"formata; aluno exclui intervalos"| G
@@ -41,7 +41,7 @@ flowchart TD
   style MAPA fill:#e4e8fb,stroke:#9b8cba,color:#232642
 ```
 
-Na [API Laravel](laravel/README.md), `POST /api/series/resumo` exige uma lista JSON de objetos no campo `aulas`. A CLI e a API compartilham a validação de listas de blocos e materiais; objetos com índices numéricos e outras estruturas inválidas retornam HTTP 422 na API.
+Na [API Laravel](laravel/README.md), `POST /api/series/resumo` exige uma lista JSON de objetos no campo `aulas`. A CLI e a API compartilham a validação de listas de blocos e materiais; objetos com índices numéricos e outras estruturas inválidas retornam HTTP 422 na API. Os seletores de consulta são estritos: um nome repetido ou incorreto não retorna silenciosamente uma projeção mais detalhada. Respostas geradas pelos dois endpoints incluem `Cache-Control: private, no-store`.
 
 ## Requisitos
 
@@ -127,7 +127,7 @@ A saída JSON contém quantidade de aulas, minutos totais, planejados e livres,
 minutos agrupados por tipo e quantidades de aulas sem aplicação, sem conclusão
 e com avisos. A opção exige `--series --insights`; mantém a validação completa
 e não altera a origem. As contagens ainda podem revelar atividade, portanto
-não garantem anonimato. A API Laravel mantém o resumo completo anterior.
+não garantem anonimato. Na API Laravel, `POST /api/series/resumo?resumo=1` aplica a mesma projeção agregada; sem seletor ou com `resumo=0`, mantém o resumo completo anterior. O corpo de entrada ainda inclui os dados completos: use apenas o servidor local confiável.
 
 A análise reutiliza a validação de cada aula e rejeita datas duplicadas. Não interpreta textos bíblicos nem acessa conteúdo de editoras. O resultado serve ao professor para revisar o planejamento; a ausência de aplicação ou conclusão é um **sinal de revisão**, não uma avaliação pedagógica automática.
 
@@ -223,7 +223,7 @@ Mantido por [João Junior](https://github.com/juniordev830).
 
 ## Integração Laravel 13
 
-Planejamento, materiais para alunos e resumo de séries de aulas. [Instalação, endpoints, autenticação e testes](laravel/README.md). A API está disponível neste código-fonte; não é serviço publicado.
+Planejamento, materiais para alunos e resumo de séries de aulas. [Instalação, endpoints, limites de segurança e testes](laravel/README.md). A API está disponível neste código-fonte; não é serviço publicado.
 
 ## Pacote fonte e desempenho local
 

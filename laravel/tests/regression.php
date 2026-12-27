@@ -28,10 +28,10 @@ use Ebd\Planner;
 use Ebd\SeriesInsights;
 $lesson = json_decode(file_get_contents(__DIR__.'/../../examples/aula-completa.json'), true, 64, JSON_THROW_ON_ERROR);
 $body = json_encode($lesson, JSON_THROW_ON_ERROR);
-http('POST','/api/aulas/planejar',200,$body,fn ($r) => payload($r) === Planner::build($lesson));
+http('POST','/api/aulas/planejar',200,$body,fn ($r) => payload($r) === Planner::build($lesson) && str_contains($r->headers->get('Cache-Control'), 'no-store'));
 foreach (['markdown','csv','aluno'] as $format) {
     $expected = match ($format) { 'csv'=>Planner::csv(Planner::build($lesson)), 'aluno'=>Planner::studentHandout(Planner::build($lesson)), default=>Planner::markdown(Planner::build($lesson)) };
-    http('POST','/api/aulas/planejar?formato='.$format,200,$body,fn ($r) => $r->getContent() === $expected && $r->headers->get('X-Content-Type-Options') === 'nosniff');
+    http('POST','/api/aulas/planejar?formato='.$format,200,$body,fn ($r) => $r->getContent() === $expected && $r->headers->get('X-Content-Type-Options') === 'nosniff' && str_contains($r->headers->get('Cache-Control'), 'no-store'));
 }
 $literalLesson = $lesson;
 $literalLesson['titulo'] = '![imagem](https://fixture.invalid/p.png)';
@@ -61,9 +61,51 @@ http('POST','/api/aulas/planejar?formato=aluno',200,$intervalBody,
     fn ($r) => !str_contains($r->getContent(), 'Referência reservada fictícia'));
 http('POST','/api/aulas/planejar?formato=markdown',200,$intervalBody,
     fn ($r) => str_contains($r->getContent(), 'Referência reservada fictícia'));
+// A malformed or repeated format selector must never fall back to a
+// teacher-facing response when the caller was requesting the student version.
+foreach ([
+    'format=aluno', 'formato=aluno&formato=markdown', 'formato=aluno&%66ormato=json',
+    'formato%00=aluno', '%20formato=aluno', 'formato=aluno&', 'formato', 'formato=%ZZ',
+    'formato=aluno&' . str_repeat('x', 4096),
+] as $query) {
+    http('POST', '/api/aulas/planejar?' . $query, 422, $intervalBody,
+        fn ($r) => payload($r) === ['erro' => 'Parâmetros de consulta inválidos.']
+            && str_contains($r->headers->get('Cache-Control'), 'no-store')
+            && !str_contains($r->getContent(), 'Referência reservada fictícia'));
+}
+http('POST', '/api/aulas/planejar?%66ormato=aluno', 200, $intervalBody,
+    fn ($r) => !str_contains($r->getContent(), 'Referência reservada fictícia')
+        && str_contains($r->headers->get('Cache-Control'), 'no-store'));
+$privateLesson = $lesson;
+$privateLesson['titulo'] = 'Título reservado fictício';
+$privateLesson['data'] = '2027-01-03';
+$privateLesson['blocos'][0]['referencia'] = 'Referência reservada fictícia';
+$privateLesson['blocos'][0]['materiais'] = ['Material reservado fictício'];
+$privateSeries = json_encode(['aulas' => [$privateLesson]], JSON_THROW_ON_ERROR);
+http('POST', '/api/series/resumo?resumo=1', 200, $privateSeries,
+    fn ($r) => payload($r) === SeriesInsights::summarize([$privateLesson], true)
+        && !str_contains($r->getContent(), 'reservado')
+        && !str_contains($r->getContent(), '2027-01-03')
+        && str_contains($r->headers->get('Cache-Control'), 'no-store'));
+http('POST', '/api/series/resumo?resumo=0', 200, $privateSeries,
+    fn ($r) => payload($r) === SeriesInsights::summarize([$privateLesson])
+        && str_contains($r->headers->get('Cache-Control'), 'no-store'));
+foreach (['resum=1', 'resumo=1&resumo=0', 'resumo[]=1', 'resumo=01', 'resumo=', 'resumo=%ZZ'] as $query) {
+    http('POST', '/api/series/resumo?' . $query, 422, $privateSeries,
+        fn ($r) => payload($r) === ['erro' => 'Parâmetros de consulta inválidos.']
+            && str_contains($r->headers->get('Cache-Control'), 'no-store'));
+}
+// A reduced projection still validates each lesson rather than counting invalid data.
+http('POST', '/api/series/resumo?resumo=1', 422, '{"aulas":[{}]}',
+    fn ($r) => str_contains($r->headers->get('Cache-Control'), 'no-store'));
+http('POST', '/api/series/resumo?resumo=1', 422,
+    json_encode(['aulas' => [$privateLesson, $privateLesson]], JSON_THROW_ON_ERROR),
+    fn ($r) => !str_contains($r->getContent(), '2027-01-03')
+        && str_contains(payload($r)['erro'], 'Data repetida'));
+Cache::store('array')->flush();
 http('POST','/api/aulas/planejar?formato[]=csv',422,$body);
 http('POST','/api/aulas/planejar?formato=html',422,$body);
-http('POST','/api/aulas/planejar',415,$body,null,['CONTENT_TYPE'=>'text/plain']);
+http('POST','/api/aulas/planejar',415,$body,fn ($r) => str_contains($r->headers->get('Cache-Control'), 'no-store'),['CONTENT_TYPE'=>'text/plain']);
 http('POST','/api/aulas/planejar',422,'[]');
 http('POST','/api/series/resumo',200,json_encode(['aulas'=>[$lesson]], JSON_THROW_ON_ERROR),fn ($r) => payload($r) === SeriesInsights::summarize([$lesson]));
 $civilA = $lesson;
@@ -91,7 +133,7 @@ http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$lesson,$lesson]], J
 http('POST','/api/series/resumo',422,'{"aulas":[]}');
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>(object)[0=>$lesson]], JSON_THROW_ON_ERROR));
 http('POST','/api/series/resumo',422,json_encode(['aulas'=>[[]]], JSON_THROW_ON_ERROR));
-http('POST','/api/series/resumo',413,str_repeat(' ',262145));
+http('POST','/api/series/resumo',413,str_repeat(' ',262145),fn ($r) => str_contains($r->headers->get('Cache-Control'), 'no-store'));
 // JSON objects with numeric keys must never be confused with arrays.
 foreach (['blocos', 'materiais'] as $field) {
     $invalid = $lesson;

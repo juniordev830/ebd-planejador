@@ -48,3 +48,15 @@ Use campos fictícios com imagens e links Markdown, delimitadores de tabela, bar
 Verifique opções desconhecidas ou repetidas e formatos inválidos com valores fictícios que contenham sequências de controle. A CLI deve retornar código 2, manter stdout vazio, não reproduzir o valor rejeitado em stderr e preservar os bytes do arquivo.
 
 - Testar campos com somente espaços/marcas/formatos e controles direcionais ou separadores Unicode: a validação recusa antes de gerar JSON, CSV ou Markdown, sem reproduzir conteúdo reservado em diagnósticos. Letras RTL, acentos combinados e emojis válidos continuam aceitos.
+
+### Seleção de projeções HTTP e privacidade
+
+Execute `composer test` em `laravel/` com o lock instalado e aulas fictícias.
+Confira `formato=aluno` sem referências exclusivas de intervalos, e
+`resumo=1` com somente contagens/minutos, inclusive ausência dos marcadores
+fictícios e datas. Confirme que seletores duplicados, arrays, escapes inválidos
+e nomes incorretos não escolhem a saída completa: HTTP 422 sem eco de dados.
+Uma série inválida ainda falha em modo agregado, e data repetida não é
+reproduzida no erro. Verifique `Cache-Control: private, no-store` nos retornos
+dos endpoints. A entrada completa ainda é enviada ao servidor: não trate a
+projeção reduzida como anonimização.

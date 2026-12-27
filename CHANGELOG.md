@@ -1,6 +1,7 @@
 # Histórico
 
 ## Não lançado
+- API Laravel rejeita seletores desconhecidos ou duplicados, oferece `resumo=1` com a mesma projeção agregada da CLI e usa `Cache-Control: private, no-store` nas respostas dos endpoints. Erro de data repetida informa a aula sem eco da data.
 - Pacote fonte recusa arquivos vinculados, alterações detectadas e membros acima de 2 MiB; ZIP criado com acesso privado no POSIX.
 - Diagnósticos de opções e formatos inválidos não reproduzem o valor rejeitado.
 - Adiciona resumo de série somente com contagens e minutos, omitindo referências, materiais, títulos e datas individuais.

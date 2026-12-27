@@ -18,6 +18,7 @@ Planejamento de aulas de EBD e preparação de materiais. src/Planner.php constr
 | [src/BibleData.php](../src/BibleData.php) | Implementação | `Ebd`, `BibleData`, `lookup`, `forLesson`, `markdown`, `bookKey`, `escapeMarkdown` |
 | [src/Planner.php](../src/Planner.php) | Implementação | `Ebd`, `Planner`, `build`, `series`, `markdown`, `studentHandout`, `csv`, `safeCell`, `assertPlan` |
 | [src/SeriesInsights.php](../src/SeriesInsights.php) | Implementação | `Ebd`, `SeriesInsights`, `summarize` |
+| [LessonController.php](../laravel/app/Http/Controllers/LessonController.php) | API local | `plan`, `series`, `queryChoice`, `withPayload` |
 
 ## Configuração e referências
 
