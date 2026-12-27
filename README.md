@@ -137,7 +137,7 @@ A análise reutiliza a validação de cada aula e rejeita datas duplicadas. Não
 
 Cada bloco precisa de `titulo` e `minutos` (inteiro positivo). Também aceita `tipo`, `referencia`, `descricao` e `materiais` (lista de textos). Os tipos permitidos são `introducao`, `estudo`, `dinamica`, `aplicacao`, `conclusao` e `intervalo`. O tipo padrão é `estudo`.
 
-A validação rejeita aulas que ultrapassem o horário disponível ou a meia-noite, datas inexistentes, campos de tipos incorretos, textos com caracteres de controle e listas de materiais inválidas. A série recusa datas duplicadas quando informadas. Não há interpretação automática do texto bíblico.
+A validação rejeita aulas que ultrapassem o horário disponível ou a meia-noite, datas inexistentes, campos de tipos incorretos, textos com caracteres de controle (inclusive controles direcionais Unicode e separadores U+2028/U+2029), campos sem conteúdo gráfico e listas de materiais inválidas. A série recusa datas duplicadas quando informadas. Não há interpretação automática do texto bíblico.
 
 ## Saídas
 

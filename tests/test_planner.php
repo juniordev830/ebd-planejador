@@ -104,6 +104,28 @@ function runCli(array $args, ?string $input = null, string $entry = 'planner.php
 }
 
 $tests = [
+    'rejects invisible and direction control text before reports' => function (): void {
+        $sample = ['titulo' => 'Aula fictícia', 'duracao' => 30, 'blocos' => [
+            ['titulo' => 'Etapa fictícia', 'minutos' => 30],
+        ]];
+        foreach (["\u{200B}", "\u{0301}\u{FE0F}", "\u{2060}\u{00AD}",
+            "RESERVADO\u{202E}", "RESERVADO\u{2066}", "RESERVADO\u{061C}",
+            "RESERVADO\u{2028}", "RESERVADO\u{2029}"] as $bad) {
+            $invalid = array_replace($sample, ['titulo' => $bad]);
+            rejects(fn () => Planner::build($invalid), 'titulo');
+            foreach (['json', 'markdown', 'student', 'csv'] as $format) {
+                [$code, $out, $error] = runCli(['-', '--format=' . $format], json_encode($invalid, JSON_THROW_ON_ERROR));
+                same(2, $code);
+                same('', $out);
+                truth(!str_contains($error, 'RESERVADO'), 'Diagnóstico expôs texto reservado');
+            }
+            $invalid = $sample;
+            $invalid['blocos'][0]['materiais'] = [$bad];
+            rejects(fn () => Planner::build($invalid), 'materiais');
+        }
+        $valid = array_replace($sample, ['titulo' => "A\u{0301} العربية 👩‍🏫"]);
+        same($valid['titulo'], Planner::build($valid)['aula']['titulo']);
+    },
     'cli distinguishes JSON structures inside individual and series lessons' => function (): void {
         $block = ['titulo' => 'Bloco fictício', 'minutos' => 15];
         $sample = ['titulo' => 'Aula fictícia', 'duracao' => 30, 'blocos' => [$block]];
