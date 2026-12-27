@@ -61,13 +61,13 @@ function plannerCli(array $arguments): int
         } elseif (str_starts_with($option, '--format=')) {
             $format = substr($option, 9);
         } else {
-            fwrite(STDERR, "Opção desconhecida: $option\n" . $usage);
+            fwrite(STDERR, "Opção desconhecida; consulte --help\n" . $usage);
             return 2;
         }
     }
 
     if (!in_array($format, ['json', 'markdown', 'student', 'csv'], true)) {
-        fwrite(STDERR, "Formato inválido: $format\n");
+        fwrite(STDERR, "Formato inválido; use json, markdown, student ou csv\n");
         return 2;
     }
     if ($summaryOnly && !$insights) {

@@ -42,3 +42,7 @@ Manter textos bíblicos ou conteúdo de editoras fora dos exemplos, salvo materi
 ### Exportação Markdown literal
 
 Use campos fictícios com imagens e links Markdown, delimitadores de tabela, barras invertidas e entidades HTML. Confirme na CLI e nas respostas Markdown/aluno da API que ficam escapados, preservando o conteúdo textual. JSON e CSV não usam esse escape Markdown. Renderizadores externos podem aplicar autolinks.
+
+### Diagnósticos da CLI
+
+Verifique opções desconhecidas ou repetidas e formatos inválidos com valores fictícios que contenham sequências de controle. A CLI deve retornar código 2, manter stdout vazio, não reproduzir o valor rejeitado em stderr e preservar os bytes do arquivo.
