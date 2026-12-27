@@ -44,6 +44,15 @@ foreach (['markdown', 'aluno'] as $format) {
             && !str_contains($r->getContent(), '![imagem](')
             && !str_contains($r->getContent(), '[clique]('));
 }
+foreach (["\u{200B}", "\u{0301}\u{FE0F}", "RESERVADO\u{202E}", "RESERVADO\u{2028}"] as $bad) {
+    $invalid = $lesson;
+    $invalid['titulo'] = $bad;
+    $invalidBody = json_encode($invalid, JSON_THROW_ON_ERROR);
+    http('POST','/api/aulas/planejar',422,$invalidBody,
+        fn ($r) => !str_contains($r->getContent(), 'RESERVADO'));
+    http('POST','/api/series/resumo',422,json_encode(['aulas'=>[$invalid]], JSON_THROW_ON_ERROR),
+        fn ($r) => !str_contains($r->getContent(), 'RESERVADO'));
+}
 $intervalLesson = $lesson;
 $intervalLesson['blocos'][0]['tipo'] = 'intervalo';
 $intervalLesson['blocos'][0]['referencia'] = 'Referência reservada fictícia';

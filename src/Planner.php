@@ -352,8 +352,13 @@ final class Planner
         if (!preg_match('//u', $value)) {
             throw new \InvalidArgumentException("$field deve ser UTF-8");
         }
-        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x{009F}]/u', $value)) {
+        if (preg_match('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F-\x{009F}\x{061C}\x{200E}\x{200F}\x{2028}-\x{202E}\x{2066}-\x{2069}]/u', $value)) {
             throw new \InvalidArgumentException("$field contém texto inválido ou muito longo");
+        }
+        // A displayable field needs content beyond isolated marks or format controls.
+        // Keep combining accents, joiners and legitimate RTL text alongside content.
+        if (!preg_match('/[\p{L}\p{N}\p{S}\p{P}]/u', $value)) {
+            throw new \InvalidArgumentException("$field deve conter texto visível");
         }
         $value = trim($value);
         if (strlen($value) > $max * 4) {

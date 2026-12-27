@@ -46,3 +46,5 @@ Use campos fictícios com imagens e links Markdown, delimitadores de tabela, bar
 ### Diagnósticos da CLI
 
 Verifique opções desconhecidas ou repetidas e formatos inválidos com valores fictícios que contenham sequências de controle. A CLI deve retornar código 2, manter stdout vazio, não reproduzir o valor rejeitado em stderr e preservar os bytes do arquivo.
+
+- Testar campos com somente espaços/marcas/formatos e controles direcionais ou separadores Unicode: a validação recusa antes de gerar JSON, CSV ou Markdown, sem reproduzir conteúdo reservado em diagnósticos. Letras RTL, acentos combinados e emojis válidos continuam aceitos.
